@@ -44,3 +44,4 @@ jobs:
             --cluster occom-frontend \
             --service occom-frontend-service-djq1qvl2 \
             --force-new-deployment
+  
