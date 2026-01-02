@@ -12,10 +12,6 @@ import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
 import { ExternalLink } from "lucide-react";
 
-/* =========================
-   Types
-========================= */
-
 type Textbook = {
   title: string;
   isbn_13?: string;
@@ -40,10 +36,6 @@ type TextbookEdition = Textbook & {
   edition_label: string;
 };
 
-/* =========================
-   Dynamic Fake Editions Generator
-========================= */
-
 const EDITION_ORDER = [
   "First",
   "Second",
@@ -56,16 +48,14 @@ const EDITION_ORDER = [
 ];
 
 function generateFakeEditions(base: Textbook, count = 2): TextbookEdition[] {
-  const currentIndex =
-    base.edition &&
-    EDITION_ORDER.findIndex(
-      (e) => e.toLowerCase() === base.edition!.toLowerCase()
-    );
+  const foundIndex = base.edition
+    ? EDITION_ORDER.findIndex(
+        e => e.toLowerCase() === base.edition!.toLowerCase()
+      )
+    : -1;
 
   const safeIndex =
-    currentIndex !== undefined && currentIndex >= 0
-      ? currentIndex
-      : EDITION_ORDER.length - 1;
+    foundIndex >= 0 ? foundIndex : EDITION_ORDER.length - 1;
 
   return Array.from({ length: count }).map((_, i) => {
     const editionIndex = Math.max(safeIndex - (i + 1), 0);
@@ -75,23 +65,27 @@ function generateFakeEditions(base: Textbook, count = 2): TextbookEdition[] {
       title: base.title,
       edition: EDITION_ORDER[editionIndex],
       publisher: base.publisher,
-      publication_year: (base.publication_year || 2024) - (i + 1) * 3,
+      publication_year: (base.publication_year ?? 2024) - (i + 1) * 3,
       isbn_13: `978${Math.floor(
         1_000_000_000 + Math.random() * 9_000_000_000
       )}`,
-      isbn_10: `${Math.floor(1_000_000_000 + Math.random() * 9_000_000_000)}`,
-      print_length: Math.max((base.print_length || 800) - (i + 1) * 80, 200),
-      item_weight: Math.max((base.item_weight || 2.3) - (i + 1) * 0.15, 0.5),
+      isbn_10: `${Math.floor(
+        1_000_000_000 + Math.random() * 9_000_000_000
+      )}`,
+      print_length: Math.max(
+        (base.print_length ?? 800) - (i + 1) * 80,
+        200
+      ),
+      item_weight: Math.max(
+        (base.item_weight ?? 2.3) - (i + 1) * 0.15,
+        0.5
+      ),
       dimensions: base.dimensions,
       contributors: base.contributors,
       url: base.url,
     };
   });
 }
-
-/* =========================
-   Page
-========================= */
 
 const API = process.env.NEXT_PUBLIC_API_BASE_URL;
 
@@ -109,11 +103,10 @@ export default function TextbookPage({
     async function load() {
       try {
         const res = await fetch(`${API}/textbooks/${id}`);
-        const json = await res.json();
+        const json: Textbook = await res.json();
         setTextbook(json);
-        console.log(json)
-      } catch (e) {
-        console.error(e);
+      } catch {
+        setTextbook(null);
       } finally {
         setLoading(false);
       }
@@ -137,13 +130,14 @@ export default function TextbookPage({
 
   return (
     <div className="max-w-3xl mx-auto p-8 space-y-8">
-      {/* Current Edition */}
       <Card>
         <CardHeader>
           <CardTitle>{textbook.title}</CardTitle>
           <CardDescription>
             {textbook.publisher}
-            {textbook.publication_year ? ` · ${textbook.publication_year}` : ""}
+            {textbook.publication_year
+              ? ` · ${textbook.publication_year}`
+              : ""}
           </CardDescription>
         </CardHeader>
 
@@ -175,7 +169,8 @@ export default function TextbookPage({
           )}
           {textbook.contributors && (
             <p>
-              <strong>Authors:</strong> {textbook.contributors.join(", ")}
+              <strong>Authors:</strong>{" "}
+              {textbook.contributors.join(", ")}
             </p>
           )}
           {textbook.url && (
@@ -196,18 +191,20 @@ export default function TextbookPage({
         </CardContent>
       </Card>
 
-      {/* Other Editions */}
       <Card>
         <CardHeader>
           <CardTitle>Other Editions</CardTitle>
-          <CardDescription>Generated historical editions</CardDescription>
+          <CardDescription>
+            Generated historical editions
+          </CardDescription>
         </CardHeader>
 
         <CardContent className="space-y-4 text-sm">
-          {fakeEditions.map((ed) => (
+          {fakeEditions.map(ed => (
             <div key={ed.edition_label} className="border rounded-lg p-3">
               <p>
-                <strong>{ed.edition_label}</strong> ({ed.publication_year})
+                <strong>{ed.edition_label}</strong>{" "}
+                ({ed.publication_year})
               </p>
               <p>
                 <strong>ISBN-13:</strong> {ed.isbn_13}
@@ -217,12 +214,17 @@ export default function TextbookPage({
               </p>
               {ed.contributors && (
                 <p>
-                  <strong>Authors:</strong> {ed.contributors.join(", ")}
+                  <strong>Authors:</strong>{" "}
+                  {ed.contributors.join(", ")}
                 </p>
               )}
               {ed.url && (
                 <Button variant="link" asChild className="px-0">
-                  <a href={ed.url} target="_blank" rel="noopener noreferrer">
+                  <a
+                    href={ed.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
                     View Edition
                   </a>
                 </Button>

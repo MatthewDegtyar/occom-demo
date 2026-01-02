@@ -1,51 +1,64 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState, ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 
 const API = process.env.NEXT_PUBLIC_API_BASE_URL;
 
-export default function CoursePage() {
+function CourseContent() {
   const searchParams = useSearchParams();
   const file = searchParams.get("file");
-  const [course, setCourse] = useState(null);
+
+  const [course, setCourse] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!file) return;
+    if (!file) {
+      setLoading(false);
+      return;
+    }
+
     const fetchCourse = async () => {
       try {
         const res = await fetch(
           `${API}/course/file/${encodeURIComponent(file)}`
         );
         if (!res.ok) throw new Error("Course not found");
-        const data = await res.json();
 
-        // Build PDF view link based on file name
+        const data = await res.json();
         const pdfName = file.replace("_combined.json", ".pdf");
-        data.pdf_link = `http://127.0.0.1:8000/syllabi/view/${encodeURIComponent(pdfName)}`;
+        data.pdf_link = `http://127.0.0.1:8000/syllabi/view/${encodeURIComponent(
+          pdfName
+        )}`;
 
         setCourse(data);
-      } catch (err) {
-        setError(err.message);
+      } catch (err: any) {
+        setError(err.message || "Unknown error");
       } finally {
         setLoading(false);
       }
     };
+
     fetchCourse();
   }, [file]);
 
   if (!file) return <div className="p-6">No file specified.</div>;
-  if (loading) return <div className="p-6 text-gray-600">Loading course...</div>;
+  if (loading)
+    return <div className="p-6 text-gray-600">Loading course...</div>;
   if (error) return <div className="p-6 text-red-500">{error}</div>;
   if (!course) return <div className="p-6">No course data found.</div>;
 
-  const renderValue = (value) => {
-    if (value === null || value === undefined)
+  const renderValue = (value: any): ReactNode => {
+    if (value === null || value === undefined) {
       return <em className="text-gray-400">—</em>;
+    }
 
-    if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
+    if (
+      typeof value === "string" ||
+      typeof value === "number" ||
+      typeof value === "boolean"
+    ) {
       return <span>{String(value)}</span>;
     }
 
@@ -85,7 +98,7 @@ export default function CoursePage() {
       <h1 className="text-3xl font-bold mb-2">
         {course.course_code || "Untitled Course"}
       </h1>
-  
+
       {course.pdf_link && (
         <div className="mb-4">
           <a
@@ -98,7 +111,7 @@ export default function CoursePage() {
           </a>
         </div>
       )}
-  
+
       <div className="overflow-x-auto">
         <table className="min-w-full border border-gray-300 text-sm bg-white">
           <tbody>
@@ -113,5 +126,12 @@ export default function CoursePage() {
       </div>
     </div>
   );
-  
+}
+
+export default function CoursePage() {
+  return (
+    <Suspense fallback={<div className="p-6">Loading…</div>}>
+      <CourseContent />
+    </Suspense>
+  );
 }

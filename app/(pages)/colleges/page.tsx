@@ -1,8 +1,7 @@
 "use client";
 
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useState, useMemo } from "react";
-import { Card } from "@tabler/icons-react";
 import {
   Chart as ChartJS,
   BarElement,
@@ -36,7 +35,7 @@ export type College = {
 
 const API = process.env.NEXT_PUBLIC_API_BASE_URL;
 
-export default function Page() {
+function CollegesContent() {
   const searchParams = useSearchParams();
   const [data, setData] = useState<College[] | null>(null);
 
@@ -86,7 +85,6 @@ export default function Page() {
       </div>
 
       {!data && <p>Loading…</p>}
-
       {data && data.length === 0 && <p>No results found.</p>}
 
       {data && data.length > 0 && (
@@ -105,37 +103,53 @@ export default function Page() {
           <ul className="space-y-4">
             {data.map((c) => (
               <li
-              key={c.college_id}
-              className="p-4 bg-white rounded-xl shadow border hover:bg-gray-50 transition cursor-pointer"
-            >
-              <Link href={`/colleges/${c.college_id}`} className="block space-y-1">
-                <div className="flex justify-between items-center">
-                  <h3 className="font-semibold text-lg hover:text-blue-600">{c.name}</h3>
-                  <span className="text-sm text-gray-500">ID: {c.college_id}</span>
-                </div>
-            
-                <p className="text-gray-700">
-                  {c.city}, {c.state}
-                </p>
-            
-                {c.addr && <p className="text-gray-500">{c.addr}</p>}
-            
-                {c.website && (
-                  <span className="text-blue-600 text-sm underline">
-                    {c.website}
-                  </span>
-                )}
-            
-                <div className="text-xs text-gray-400">
-                  Created: {c.created_at || "N/A"}
-                </div>
-              </Link>
-            </li>
-            
+                key={c.college_id}
+                className="p-4 bg-white rounded-xl shadow border hover:bg-gray-50 transition"
+              >
+                <Link
+                  href={`/colleges/${c.college_id}`}
+                  className="block space-y-1"
+                >
+                  <div className="flex justify-between items-center">
+                    <h3 className="font-semibold text-lg hover:text-blue-600">
+                      {c.name}
+                    </h3>
+                    <span className="text-sm text-gray-500">
+                      ID: {c.college_id}
+                    </span>
+                  </div>
+
+                  <p className="text-gray-700">
+                    {c.city}, {c.state}
+                  </p>
+
+                  {c.addr && (
+                    <p className="text-gray-500">{c.addr}</p>
+                  )}
+
+                  {c.website && (
+                    <span className="text-blue-600 text-sm underline">
+                      {c.website}
+                    </span>
+                  )}
+
+                  <div className="text-xs text-gray-400">
+                    Created: {c.created_at || "N/A"}
+                  </div>
+                </Link>
+              </li>
             ))}
           </ul>
         </div>
       )}
     </div>
+  );
+}
+
+export default function Page() {
+  return (
+    <Suspense fallback={<p className="p-6">Loading…</p>}>
+      <CollegesContent />
+    </Suspense>
   );
 }

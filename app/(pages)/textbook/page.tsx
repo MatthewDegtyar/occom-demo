@@ -1,16 +1,15 @@
 "use client";
 
+import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { useState, useEffect } from "react";
-import Link from "next/link";
 
 const API = process.env.NEXT_PUBLIC_API_BASE_URL;
 
-export default function Page() {
+function Content() {
   const params = useSearchParams();
   const isbn13 = params.get("isbn13");
 
-  const defaultTextbookData = {
+  const defaultTextbookData: any = {
     amazon_link:
       "https://www.amazon.com/Social-Work-Policy-Practice-Community/dp/179354087X",
     currency: null,
@@ -22,7 +21,6 @@ export default function Page() {
     price_saving: null,
     old_price: null,
     old_price_parsed: null,
-
     details: {
       Publisher: "Cognella Academic Publishing",
       "Publication date": "June 17, 2021",
@@ -36,14 +34,10 @@ export default function Page() {
         "#377,679 in Books (See Top 100 in Books)#509 in Social Work (Books)",
       "Customer Reviews": "4.6 out of 5 stars (24 ratings)",
     },
-
     scraped_title:
       "Social Work Policy Practice: Changing Our Community, Nation, and the World",
-
     scraped_authors: ["Jessica A Ritter"],
-
     scraped_discount: "-33%",
-
     editions: [
       {
         edition: "1st Edition",
@@ -52,22 +46,11 @@ export default function Page() {
         price: "$79.99",
       },
     ],
-
-    paths: [
-      {
-        path: "../syllabi/r_o-1/utah_state/processed_syllabi/Spring-2025-SW-6300-MT1_combined.json",
-        as_appears:
-          "Ritter, J. (2022). Social work policy practice: Changing our community, nation, and the world.",
-        delivery_mode: null,
-      },
-    ],
-
-    raw_paths: [
-      "../syllabi/r_o-1/utah_state/processed_syllabi/Spring-2025-SW-6300-MT1_combined.json",
-    ],
+    paths: [],
+    raw_paths: [],
   };
 
-  const [data, setData] = useState(defaultTextbookData);
+  const [data, setData] = useState<any>(defaultTextbookData);
 
   useEffect(() => {
     if (!isbn13) return;
@@ -80,7 +63,7 @@ export default function Page() {
 
   return (
     <div className="p-6 flex flex-col items-center">
-      <table className="w-full border-collapse border text-sm  max-w-7xl ">
+      <table className="w-full border-collapse border text-sm max-w-7xl">
         <tbody>
           <tr className="border">
             <td className="p-2 font-medium w-40">ISBN-13</td>
@@ -99,16 +82,14 @@ export default function Page() {
               <tr className="border">
                 <td className="p-2 font-medium">Title</td>
                 <td className="p-2">
-                  {data.scraped_title || data.textbook || "Unknown title"}
+                  {data.scraped_title || "Unknown title"}
                 </td>
               </tr>
 
               <tr className="border">
                 <td className="p-2 font-medium">Authors</td>
                 <td className="p-2">
-                  {data.scraped_authors?.length
-                    ? data.scraped_authors.join(", ")
-                    : "N/A"}
+                  {data.scraped_authors?.join(", ") || "N/A"}
                 </td>
               </tr>
 
@@ -120,6 +101,7 @@ export default function Page() {
                       className="text-blue-600 underline"
                       href={data.amazon_link}
                       target="_blank"
+                      rel="noopener noreferrer"
                     >
                       View on Amazon
                     </a>
@@ -139,11 +121,11 @@ export default function Page() {
                 <td className="p-2">
                   {data.editions?.length ? (
                     <ul className="list-disc ml-4">
-                      {data.editions.map((ed, i) => (
+                      {data.editions.map((ed: any, i: number) => (
                         <li key={i}>
-                          <a href="#" className="hover:text-blue-500 hover:underline"> <span className="font-medium">{ed.edition}</span> –{" "}
-                          {ed.publication_date}
-                          (ISBN-13: {ed.isbn13}, Price: {ed.price})</a>
+                          <span className="font-medium">{ed.edition}</span> –{" "}
+                          {ed.publication_date} (ISBN-13: {ed.isbn13}, Price:{" "}
+                          {ed.price})
                         </li>
                       ))}
                     </ul>
@@ -165,5 +147,13 @@ export default function Page() {
         </tbody>
       </table>
     </div>
+  );
+}
+
+export default function Page() {
+  return (
+    <Suspense fallback={<div className="p-6">Loading…</div>}>
+      <Content />
+    </Suspense>
   );
 }

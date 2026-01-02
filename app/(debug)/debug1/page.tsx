@@ -4,21 +4,43 @@ import { useEffect, useState } from "react";
 
 const API = process.env.NEXT_PUBLIC_API_BASE_URL;
 
+type CourseSection = {
+  section_id: number;
+  course_id: number;
+  section_code: string;
+  semester: string;
+  term_year: number;
+  instruction_mode: string;
+  credit_hours: number;
+};
+
+type Course = {
+  course_id: number;
+  department_id: number;
+  school_name: string;
+  course_code: string;
+  course_level: string;
+  course_title: string;
+  credit_hours: number;
+};
+
 export default function CourseSectionsPage() {
-  const [sections, setSections] = useState([]);
-  const [courses, setCourses] = useState([]);
+  const [sections, setSections] = useState<CourseSection[]>([]);
+  const [courses, setCourses] = useState<Course[]>([]);
   const [limit, setLimit] = useState(20);
   const [offset, setOffset] = useState(0);
 
   const loadSections = async () => {
-    const res = await fetch(`${API}/course_sections`);
-    const data = await res.json();
+    const res = await fetch(
+      `${API}/course_sections?limit=${limit}&offset=${offset}`
+    );
+    const data: CourseSection[] = await res.json();
     setSections(data);
   };
 
   const loadCourses = async () => {
     const res = await fetch(`${API}/courses`);
-    const data = await res.json();
+    const data: Course[] = await res.json();
     setCourses(data);
   };
 
@@ -32,8 +54,13 @@ export default function CourseSectionsPage() {
       <h1>Course Sections ({sections.length})</h1>
 
       <div style={{ marginBottom: 20 }}>
-        <button onClick={() => setOffset(o => Math.max(o - limit, 0))}>Prev</button>
-        <button onClick={() => setOffset(o => o + limit)} style={{ marginLeft: 10 }}>
+        <button onClick={() => setOffset(o => Math.max(o - limit, 0))}>
+          Prev
+        </button>
+        <button
+          onClick={() => setOffset(o => o + limit)}
+          style={{ marginLeft: 10 }}
+        >
           Next
         </button>
         <span style={{ marginLeft: 15 }}>Offset: {offset}</span>
@@ -41,7 +68,7 @@ export default function CourseSectionsPage() {
 
       <table border={1} cellPadding={8} style={{ width: "100%", marginBottom: 40 }}>
         <thead>
-          <tr >
+          <tr>
             <th>ID</th>
             <th>Course ID</th>
             <th>School</th>
@@ -53,13 +80,13 @@ export default function CourseSectionsPage() {
           </tr>
         </thead>
         <tbody>
-          {sections.map((s: any) => {
-            const course = courses.find((c: any) => c.course_id === s.course_id);
+          {sections.map(s => {
+            const course = courses.find(c => c.course_id === s.course_id);
             return (
               <tr key={s.section_id}>
                 <td>{s.section_id}</td>
                 <td>{s.course_id}</td>
-                <td>{course?.school_name || ""}</td>
+                <td>{course?.school_name ?? ""}</td>
                 <td>{s.section_code}</td>
                 <td>{s.semester}</td>
                 <td>{s.term_year}</td>
@@ -85,7 +112,7 @@ export default function CourseSectionsPage() {
           </tr>
         </thead>
         <tbody>
-          {courses.map((c: any) => (
+          {courses.map(c => (
             <tr key={c.course_id}>
               <td>{c.course_id}</td>
               <td>{c.department_id}</td>

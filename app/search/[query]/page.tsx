@@ -39,7 +39,9 @@ export default function Page({
   const [summary, setSummary] = useState<any>(null);
 
   const [loading, setLoading] = useState<boolean>(true);
-  const [coords, setCoords] = useState<Coordinate[]>([
+  const [coords, setCoords] = useState<
+    (Coordinate & { number_students?: number; college_id?: number })[]
+  >([
     {
       lat: 35.9118,
       lng: -79.051,
@@ -55,6 +57,7 @@ export default function Page({
       college_id: 230728,
     },
   ]);
+
   type Textbook = {
     isbn_13?: string;
     asin?: string;
@@ -62,6 +65,7 @@ export default function Page({
     url?: string;
     publisher?: string;
   };
+
   const allTextbooks: Textbook[] = results.flatMap((r) => r.textbooks || []);
 
   const textbookCounts = allTextbooks.reduce((acc: any, tb) => {
@@ -116,12 +120,10 @@ export default function Page({
   };
 
   function calculateCourseMarketStudents() {
-    var val = 0;
-    for (const c of coords) {
-      console.log(c);
-      val += c?.number_students;
-    }
-    return val;
+    return coords.reduce(
+      (sum, c) => sum + (c.number_students ?? 0),
+      0
+    );
   }
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -252,7 +254,9 @@ export default function Page({
                     {results.length}
                   </p>
                   <p>
-                    <span className="font-medium">Number of Students in Market:</span>{" "}
+                    <span className="font-medium">
+                      Number of Students in Market:
+                    </span>{" "}
                     {calculateCourseMarketStudents()}
                   </p>
                 </div>
@@ -362,7 +366,9 @@ export default function Page({
               {r.college && (
                 <p>
                   <b>College:</b> {r.college.name}{" "}
-                  {r.college.abbreviation ? `(${r.college.abbreviation})` : ""}
+                  {r.college.abbreviation
+                    ? `(${r.college.abbreviation})`
+                    : ""}
                 </p>
               )}
 
@@ -372,7 +378,6 @@ export default function Page({
                 </p>
               )}
 
-              {/* Professors */}
               {r.professor && (
                 <p>
                   <b>Professor:</b>{" "}
@@ -395,7 +400,6 @@ export default function Page({
                 <b>Description:</b> {r.description}
               </p>
 
-              {/* Textbooks */}
               {r.textbooks && r.textbooks.length > 0 && (
                 <div style={{ marginTop: 12 }}>
                   <h4 style={{ fontWeight: 600, marginBottom: 6 }}>

@@ -1,28 +1,28 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 
 const API = process.env.NEXT_PUBLIC_API_BASE_URL;
 
-export default function InstructorPage() {
+function InstructorContent() {
   const searchParams = useSearchParams();
   const school = searchParams.get("school");
   const name = searchParams.get("name");
-  const [instructorData, setInstructorData] = useState(null);
-  const [cvSections, setCvSections] = useState([]);
+
+  const [instructorData, setInstructorData] = useState<any>(null);
+  const [cvSections, setCvSections] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const flattenObject = (obj, prefix = "") => {
+  const flattenObject = (obj: any, prefix = ""): Record<string, string> => {
     if (!obj || typeof obj !== "object") return {};
-    return Object.keys(obj).reduce((acc, key) => {
+    return Object.keys(obj).reduce((acc: Record<string, string>, key) => {
       const value = obj[key];
       const cleanKey = prefix ? `${prefix}_${key}` : key;
+
       if (Array.isArray(value)) {
         acc[cleanKey] = value
-          .map((v) =>
-            typeof v === "object" ? JSON.stringify(v, null, 0) : String(v)
-          )
+          .map((v) => (typeof v === "object" ? JSON.stringify(v) : String(v)))
           .join("; ");
       } else if (value && typeof value === "object") {
         Object.assign(acc, flattenObject(value, cleanKey));
@@ -35,7 +35,11 @@ export default function InstructorPage() {
 
   useEffect(() => {
     const fetchInstructor = async () => {
-      if (!school || !name) return;
+      if (!school || !name) {
+        setLoading(false);
+        return;
+      }
+
       try {
         const url = `${API}/professors/search?school=${encodeURIComponent(
           school
@@ -45,17 +49,15 @@ export default function InstructorPage() {
         const data = await res.json();
 
         const { _cv, ...main } = data;
-        const flatMain = flattenObject(main);
-        const sections = _cv?.sections || [];
-
-        setInstructorData(flatMain);
-        setCvSections(sections);
+        setInstructorData(flattenObject(main));
+        setCvSections(_cv?.sections || []);
       } catch (err) {
         console.error("Error fetching instructor:", err);
       } finally {
         setLoading(false);
       }
     };
+
     fetchInstructor();
   }, [school, name]);
 
@@ -101,7 +103,7 @@ export default function InstructorPage() {
                   {key.replace(/_/g, " ")}
                 </td>
                 <td className="border border-gray-300 px-4 py-2 break-words whitespace-pre-wrap text-sm">
-                  {String(value) || "-"}
+                  {value === "" ? "-" : String(value)}
                 </td>
               </tr>
             ))}
@@ -112,6 +114,7 @@ export default function InstructorPage() {
       {cvSections.length > 0 && (
         <div className="space-y-10">
           <h2 className="text-xl font-semibold">Curriculum Vitae</h2>
+
           {cvSections.map((section, idx) => (
             <div
               key={idx}
@@ -119,7 +122,7 @@ export default function InstructorPage() {
             >
               <h3 className="text-lg font-bold mb-3">{section.heading}</h3>
               <ul className="space-y-3">
-                {section.items.map((item, i) => (
+                {section.items.map((item: any, i: number) => (
                   <li key={i} className="border-b border-gray-200 pb-3">
                     <p className="text-sm font-medium mb-1">{item.text}</p>
                     <div className="text-xs text-gray-600 space-y-1">
@@ -155,5 +158,13 @@ export default function InstructorPage() {
         </div>
       )}
     </section>
+  );
+}
+
+export default function InstructorPage() {
+  return (
+    <Suspense fallback={<p className="p-6">Loading…</p>}>
+      <InstructorContent />
+    </Suspense>
   );
 }

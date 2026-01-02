@@ -2,6 +2,7 @@
 
 import { MapContainer, TileLayer, CircleMarker, Popup } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
+import type { LatLngExpression } from "leaflet";
 
 export type Coordinate = {
   lat: number;
@@ -15,7 +16,7 @@ type MapProps = {
   coords: Coordinate[];
 };
 
-function getMidpoint(coords: Coordinate[]): [number, number] {
+function getMidpoint(coords: Coordinate[]): LatLngExpression {
   if (coords.length === 0) {
     return [39.8283, -98.5795];
   }
@@ -33,12 +34,8 @@ function getMidpoint(coords: Coordinate[]): [number, number] {
 
 function getRadius(numStudents?: number) {
   const n = numStudents && numStudents > 0 ? numStudents : 10_000;
-
-  const log = Math.log10(n); // 10k → 4
-  const minRadius = 5;
-  const scale = 4;
-
-  return minRadius + log * scale;
+  const log = Math.log10(n);
+  return 5 + log * 4;
 }
 
 export default function Map({ coords }: MapProps) {
@@ -47,35 +44,46 @@ export default function Map({ coords }: MapProps) {
   return (
     <div className="w-[700px] h-[500px] bg-black">
       <MapContainer
-        center={center}
-        zoom={4}
-        style={{ height: "100%", width: "100%" }}
-        scrollWheelZoom
+        {...({
+          center,
+          zoom: 4,
+          scrollWheelZoom: true,
+          style: { height: "100%", width: "100%" },
+        } as any)}
       >
         <TileLayer
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          attribution="&copy; OpenStreetMap contributors"
+          {...({
+            url: "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+            attribution: "&copy; OpenStreetMap contributors",
+          } as any)}
         />
 
         {coords.map((point, i) => (
           <CircleMarker
             key={i}
-            center={[point.lat, point.lng]}
-            radius={getRadius(point.number_students)}
-            pathOptions={{
-              color: "#1e40af",
-              weight: 1,
-              fillColor: "#3b82f6",
-              fillOpacity: 0.4,
-            }}
+            {...({
+              center: [point.lat, point.lng],
+              radius: getRadius(point.number_students),
+              pathOptions: {
+                color: "#1e40af",
+                weight: 1,
+                fillColor: "#3b82f6",
+                fillOpacity: 0.4,
+              },
+            } as any)}
           >
             <Popup>
               <div>
-                <a target="_blank" href={`/colleges/${point?.college_id}`}>
+                <a
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  href={`/colleges/${point.college_id}`}
+                >
                   <strong>{point.label}</strong>
                 </a>
                 <br />
-                Students in course market: {point.number_students ?? "Unknown"}
+                Students in course market:{" "}
+                {point.number_students ?? "Unknown"}
               </div>
             </Popup>
           </CircleMarker>
