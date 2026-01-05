@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-const API = process.env.NEXT_PUBLIC_API_BASE_URL;
+import { API_BASE_URL as API} from "../../lib/config";
 
 type CourseSection = {
   section_id: number;

@@ -30,6 +30,7 @@ type Professor = {
   score: number;
   department?: Department | null;
 };
+import { API_BASE_URL as API} from "../../lib/config";
 
 export default function Page() {
   const [query, setQuery] = useState("");
@@ -47,7 +48,7 @@ export default function Page() {
 
     try {
       const res = await fetch(
-        `${process.env.NEXT_PUBLIC_API_BASE_URL}/vector_search/professors`,
+        `${API}/vector_search/professors`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },

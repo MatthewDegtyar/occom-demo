@@ -33,7 +33,7 @@ export type College = {
   updated_at: string | null;
 };
 
-const API = process.env.NEXT_PUBLIC_API_BASE_URL;
+import { API_BASE_URL as API} from "../../lib/config";
 
 function CollegesContent() {
   const searchParams = useSearchParams();

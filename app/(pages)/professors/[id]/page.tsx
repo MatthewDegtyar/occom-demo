@@ -39,6 +39,8 @@ type Professor = {
   };
 };
 
+import { API_BASE_URL as API} from "../../../lib/config";
+
 export default function Page() {
   const { id } = useParams<{ id: string }>();
   const [professor, setProfessor] = useState<Professor | null>(null);
@@ -49,7 +51,7 @@ export default function Page() {
     async function fetchProfessor() {
       try {
         const res = await fetch(
-          `${process.env.NEXT_PUBLIC_API_BASE_URL}/professors/${id}`
+          `${API}/professors/${id}`
         );
 
         if (!res.ok) {

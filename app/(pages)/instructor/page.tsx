@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 
-const API = process.env.NEXT_PUBLIC_API_BASE_URL;
+import { API_BASE_URL as API} from "../../lib/config";
 
 function InstructorContent() {
   const searchParams = useSearchParams();
