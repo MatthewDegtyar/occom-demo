@@ -75,3 +75,4 @@ jobs:
             --cluster occom-frontend \
             --service occom-frontend-service-djq1qvl2 \
             --task-definition $TASK_DEF_ARN
+ 
