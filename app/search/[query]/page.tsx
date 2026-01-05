@@ -15,6 +15,8 @@ import Map, { Coordinate } from "@/components/map";
 import { Spinner } from "@/components/ui/spinner";
 import _professors from "@/.temp_data/merged_instructors.json";
 
+import { API_BASE_URL as API } from "../../lib/config";
+
 ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, Legend);
 
 export default function Page({
@@ -96,8 +98,8 @@ export default function Page({
     try {
       if (!q.trim()) return;
       setLoading(true);
-
-      const res = await fetch("http://localhost:8000/vector_search/search", {
+      
+      const res = await fetch(`${API}/vector_search/search`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ q, k: 5, s: sens }),
@@ -120,10 +122,7 @@ export default function Page({
   };
 
   function calculateCourseMarketStudents() {
-    return coords.reduce(
-      (sum, c) => sum + (c.number_students ?? 0),
-      0
-    );
+    return coords.reduce((sum, c) => sum + (c.number_students ?? 0), 0);
   }
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -366,9 +365,7 @@ export default function Page({
               {r.college && (
                 <p>
                   <b>College:</b> {r.college.name}{" "}
-                  {r.college.abbreviation
-                    ? `(${r.college.abbreviation})`
-                    : ""}
+                  {r.college.abbreviation ? `(${r.college.abbreviation})` : ""}
                 </p>
               )}
 
