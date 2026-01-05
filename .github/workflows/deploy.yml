@@ -37,6 +37,7 @@ jobs:
             --platform linux/amd64 \
             --no-cache \
             --provenance=false \
+            --build-arg NEXT_PUBLIC_API_BASE_URL=https://theoccom.com \
             -t ${{ secrets.ECR_URI }}:${IMAGE_TAG} \
             --push .
 
