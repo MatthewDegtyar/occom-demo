@@ -34,6 +34,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
+      <nav className="w-full flex flex-row gap-4 items-center p-4 justify-center">
+        <a className="hover:underline" href="/">Market Search</a>
+        <a className="hover:underline" href="/prof_tags">Prof Search</a>
+      </nav>
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
