@@ -79,7 +79,7 @@ function generateAnalytics(name: string): ProfessorAnalytics {
 
 const connections = 20 + Math.floor(Math.random() * (400 - 20 + 1));
 
-import { API_BASE_URL as API} from "../../../lib/config";
+import { API_BASE_URL as API} from "../../../../lib/config";
 
 export default function ProfessorPage({
   params,

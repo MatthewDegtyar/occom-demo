@@ -15,7 +15,7 @@ import Map, { Coordinate } from "@/components/map";
 import { Spinner } from "@/components/ui/spinner";
 import _professors from "@/.temp_data/merged_instructors.json";
 
-import { API_BASE_URL as API } from "../../lib/config";
+import { API_BASE_URL as API } from "../../../lib/config";
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, Legend);
 

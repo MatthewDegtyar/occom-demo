@@ -32,7 +32,7 @@ export type CourseSection = {
   updated_at: string | null;
 };
 
-import { API_BASE_URL as API} from "../../../lib/config";
+import { API_BASE_URL as API} from "../../../../lib/config";
 
 export default function CourseSectionPage({
   params,

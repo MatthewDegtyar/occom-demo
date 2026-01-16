@@ -137,7 +137,7 @@ function generateTopDegreesByYear(
 /* =========================
    Page Component
 ========================= */
-import { API_BASE_URL as API} from "../../../lib/config";
+import { API_BASE_URL as API} from "../../../../lib/config";
 
 export default function CollegePage({
   params,

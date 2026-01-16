@@ -39,7 +39,7 @@ type Professor = {
   };
 };
 
-import { API_BASE_URL as API} from "../../../lib/config";
+import { API_BASE_URL as API} from "../../../../lib/config";
 
 export default function Page() {
   const { id } = useParams<{ id: string }>();

@@ -15,7 +15,7 @@ export default function Page() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-neutral-50">
+    <div className="min-h-screen flex items-center justify-center">
       <form
         onSubmit={handleSubmit}
         className="flex flex-col gap-5 bg-white px-6 py-6 rounded-2xl shadow-sm"

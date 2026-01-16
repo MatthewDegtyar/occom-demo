@@ -30,7 +30,7 @@ type Professor = {
   score: number;
   department?: Department | null;
 };
-import { API_BASE_URL as API} from "../../lib/config";
+import { API_BASE_URL as API} from "../../../lib/config";
 
 export default function Page() {
   const [query, setQuery] = useState("");
