@@ -32,8 +32,8 @@ export default function Page() {
       <form onSubmit={handleSubmit} className="">
         <Card className="min-w-[450px]">
           <CardHeader>
-            <CardTitle>Market Search</CardTitle>
-            <CardDescription>Discover textbook markets</CardDescription>
+            <CardTitle>Professor Search</CardTitle>
+            <CardDescription>Find professors in your niche</CardDescription>
           </CardHeader>
           <CardContent>
             <Input
