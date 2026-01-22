@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import { API_BASE_URL as API} from "../../../lib/config";
+import { API_BASE_URL as API} from "@/lib/config";
 
 type CourseSection = {
   section_id: number;

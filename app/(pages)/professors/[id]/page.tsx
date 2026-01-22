@@ -39,7 +39,7 @@ type Professor = {
   };
 };
 
-import { API_BASE_URL as API} from "../../../../lib/config";
+import { API_BASE_URL as API} from "@/lib/config";
 
 export default function Page() {
   const { id } = useParams<{ id: string }>();
@@ -90,7 +90,7 @@ export default function Page() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl p-6 space-y-6">
+    <div className="mx-auto max-w-3xl p-6 space-y-6 min-h-[calc(100vh-50px)]">
       <Card>
         <CardHeader className="flex flex-row w-full items-end">
           {professor?.picture_url && (

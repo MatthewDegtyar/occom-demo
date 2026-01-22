@@ -7,20 +7,19 @@ import {
   NavigationMenuItem,
   NavigationMenuList,
   NavigationMenuLink,
-  navigationMenuTriggerStyle,
 } from "@/components/ui/navigation-menu";
 
 export default function NavigationMenuBase() {
   return (
-    <NavigationMenu className="p-2">
-      <NavigationMenuList className="flex flex-row gap-4 justify-center">
+    <NavigationMenu
+      style={{ zIndex: 9999 }}
+      className="fixed top-0 left-0 w-screen z-50 backdrop-blur-md bg-white/20 p-2"
+    >
+      <NavigationMenuList className="flex flex-row gap-4 justify-start w-screen ml-8">
         {/* Market Search */}
         <NavigationMenuItem>
           <NavigationMenuLink asChild>
-            <Link
-              href="/"
-              className={navigationMenuTriggerStyle()}
-            >
+            <Link href="/market">
               Market Search
             </Link>
           </NavigationMenuLink>
@@ -29,10 +28,7 @@ export default function NavigationMenuBase() {
         {/* Professor Search */}
         <NavigationMenuItem>
           <NavigationMenuLink asChild>
-            <Link
-              href="/prof_search"
-              className={navigationMenuTriggerStyle()}
-            >
+            <Link href="/professors/search">
               Professor Search
             </Link>
           </NavigationMenuLink>

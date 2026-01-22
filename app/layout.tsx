@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import * as React from "react"
-import NavigationMenuBase from "@/components/nav"
+import * as React from "react";
+import NavigationMenuBase from "@/components/nav";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -29,16 +29,7 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
-        <NavigationMenuBase/>
-        {/**<nav className="w-full flex flex-row gap-4 items-center p-4 justify-center">
-          <a className="hover:underline" href="/">
-            Market Search
-          </a>
-          <a className="hover:underline" href="/prof_tags">
-            Prof Search
-          </a>
-        </nav>
-         */}
+        <NavigationMenuBase />
 
         {children}
       </body>

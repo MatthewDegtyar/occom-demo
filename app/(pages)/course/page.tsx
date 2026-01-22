@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useState, ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 
-import { API_BASE_URL as API} from "../../../lib/config";
+import { API_BASE_URL as API} from "@/lib/config";
 
 function CourseContent() {
   const searchParams = useSearchParams();

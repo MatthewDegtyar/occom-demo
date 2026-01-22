@@ -17,6 +17,15 @@ import { ExternalLink } from "lucide-react";
    Types
 ========================= */
 
+export type School = {
+  school_id: number;
+  name: string;
+  code: string | null;
+  college_id: number;
+  created_at: string | null;
+  updated_at: string | null;
+};
+
 export type College = {
   college_id: number;
   name: string;
@@ -33,6 +42,9 @@ export type College = {
   longitude: number | null;
   created_at: string | null;
   updated_at: string | null;
+
+  // Add the schools array
+  schools?: School[];
 };
 
 type YearlyCompletions = {
@@ -68,9 +80,7 @@ function getOnlinePercentage(collegeId: number) {
    Degree Completion Trends
 ========================= */
 
-function generateHistoricalCompletions(
-  collegeId: number
-): YearlyCompletions[] {
+function generateHistoricalCompletions(collegeId: number): YearlyCompletions[] {
   const base = 1500 + seededRandom(collegeId) * 8000;
   const growth = 0.02 + seededRandom(collegeId + 1) * 0.04;
 
@@ -106,9 +116,7 @@ const REAL_DEGREES = [
   "Education, General",
 ];
 
-function generateTopDegreesByYear(
-  collegeId: number
-): YearlyTopDegrees[] {
+function generateTopDegreesByYear(collegeId: number): YearlyTopDegrees[] {
   return Array.from({ length: 5 }).map((_, yearIndex) => {
     const year = 2019 + yearIndex;
 
@@ -126,8 +134,7 @@ function generateTopDegreesByYear(
       degrees: top5.map((degree, i) => ({
         degree,
         count: Math.floor(
-          120 +
-            seededRandom(collegeId + yearIndex * 10 + i) * 900
+          120 + seededRandom(collegeId + yearIndex * 10 + i) * 900
         ),
       })),
     };
@@ -137,7 +144,7 @@ function generateTopDegreesByYear(
 /* =========================
    Page Component
 ========================= */
-import { API_BASE_URL as API} from "../../../../lib/config";
+import { API_BASE_URL as API } from "@/lib/config";
 
 export default function CollegePage({
   params,
@@ -154,6 +161,8 @@ export default function CollegePage({
       try {
         const res = await fetch(`${API}/colleges/${id}`);
         const json = await res.json();
+
+        console.log(json);
         setCollege(json);
       } catch (err) {
         console.error("Failed to load college:", err);
@@ -165,11 +174,7 @@ export default function CollegePage({
   }, [id]);
 
   if (loading) {
-    return (
-      <p className="p-6 text-center text-muted-foreground">
-        Loading…
-      </p>
-    );
+    return <p className="p-6 text-center text-muted-foreground">Loading…</p>;
   }
 
   if (!college) {
@@ -185,12 +190,8 @@ export default function CollegePage({
   ========================= */
 
   const onlinePct = getOnlinePercentage(college.college_id);
-  const historicals = generateHistoricalCompletions(
-    college.college_id
-  );
-  const topDegrees = generateTopDegreesByYear(
-    college.college_id
-  );
+  const historicals = generateHistoricalCompletions(college.college_id);
+  const topDegrees = generateTopDegreesByYear(college.college_id);
 
   /* =========================
      Render
@@ -201,9 +202,7 @@ export default function CollegePage({
       {/* College Info */}
       <Card>
         <CardHeader>
-          <CardTitle>
-            {college.abbreviation || college.name}
-          </CardTitle>
+          <CardTitle>{college.abbreviation || college.name}</CardTitle>
           <CardDescription>
             {college.city}, {college.state}
           </CardDescription>
@@ -212,8 +211,7 @@ export default function CollegePage({
         <CardContent className="space-y-4 text-sm">
           <div>
             <p>
-              <strong>Address:</strong>{" "}
-              {college.addr || "N/A"}
+              <strong>Address:</strong> {college.addr || "N/A"}
             </p>
             <p>
               <strong>ZIP:</strong> {college.zip || "N/A"}
@@ -224,12 +222,10 @@ export default function CollegePage({
 
           <div>
             <p>
-              <strong>Email:</strong>{" "}
-              {college.contact_email || "N/A"}
+              <strong>Email:</strong> {college.contact_email || "N/A"}
             </p>
             <p>
-              <strong>Phone:</strong>{" "}
-              {college.phone || "N/A"}
+              <strong>Phone:</strong> {college.phone || "N/A"}
             </p>
           </div>
 
@@ -242,8 +238,7 @@ export default function CollegePage({
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  Visit Website{" "}
-                  <ExternalLink className="ml-2 w-4 h-4" />
+                  Visit Website <ExternalLink className="ml-2 w-4 h-4" />
                 </a>
               </Button>
             </>
@@ -255,14 +250,11 @@ export default function CollegePage({
       <Card>
         <CardHeader>
           <CardTitle>Institutional Characteristics</CardTitle>
-          <CardDescription>
-            IPEDS summary
-          </CardDescription>
+          <CardDescription>IPEDS summary</CardDescription>
         </CardHeader>
         <CardContent className="text-sm space-y-2">
           <p>
-            <strong>Online Enrollment:</strong>{" "}
-            {onlinePct}%
+            <strong>Online Enrollment:</strong> {onlinePct}%
           </p>
           <p>
             <strong>Delivery Model:</strong>{" "}
@@ -274,6 +266,35 @@ export default function CollegePage({
           </p>
         </CardContent>
       </Card>
+
+      {college.schools && college.schools.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Schools</CardTitle>
+            <CardDescription>Schools within this college</CardDescription>
+          </CardHeader>
+
+          <CardContent className="space-y-2 text-sm">
+            {college.schools.map(
+              (school: {
+                school_id: number;
+                name: string;
+                code?: string | null;
+              }) => (
+                <div
+                  key={school.school_id}
+                  className="flex justify-between items-center"
+                >
+                  <span>{school.name}</span>
+                  {school.code && (
+                    <Badge variant="outline">{school.code}</Badge>
+                  )}
+                </div>
+              )
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       {/* Degree Trends */}
       <Card>
@@ -297,28 +318,18 @@ export default function CollegePage({
       {/* TOP 5 DEGREES PER YEAR */}
       <Card>
         <CardHeader>
-          <CardTitle>
-            Top 5 Degrees by Completions (IPEDS)
-          </CardTitle>
-          <CardDescription>
-            Degree programs
-          </CardDescription>
+          <CardTitle>Top 5 Degrees by Completions (IPEDS)</CardTitle>
+          <CardDescription>Degree programs</CardDescription>
         </CardHeader>
 
         <CardContent className="space-y-4">
           {topDegrees.map((y) => (
             <div key={y.year}>
-              <p className="font-semibold text-sm mb-2">
-                {y.year}
-              </p>
+              <p className="font-semibold text-sm mb-2">{y.year}</p>
               <div className="flex flex-wrap gap-2">
                 {y.degrees.map((d) => (
-                  <Badge
-                    key={d.degree}
-                    variant="secondary"
-                  >
-                    {d.degree}:{" "}
-                    {d.count.toLocaleString()}
+                  <Badge key={d.degree} variant="secondary">
+                    {d.degree}: {d.count.toLocaleString()}
                   </Badge>
                 ))}
               </div>

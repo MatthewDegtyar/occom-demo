@@ -1,23 +1,48 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-  CardContent,
-} from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Loader2, Download } from "lucide-react";
+import { Loader2, Download, X, ChevronDown } from "lucide-react";
+import {
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from "@/components/ui/table";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
 
 type Department = {
   department_id: number;
   name: string;
   code: string;
+};
+
+type School = {
+  school_id: number;
+  name: string;
+  code: string;
+};
+
+type College = {
+  college_id: number;
+  name: string;
+  code?: string;
 };
 
 type Professor = {
@@ -29,8 +54,11 @@ type Professor = {
   primary_email?: string | null;
   score: number;
   department?: Department | null;
+  school?: School | null;
+  college?: College | null;
 };
-import { API_BASE_URL as API} from "../../../lib/config";
+
+import { API_BASE_URL as API } from "@/lib/config";
 
 export default function Page() {
   const [query, setQuery] = useState("");
@@ -38,6 +66,29 @@ export default function Page() {
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [selectedCollegeId, setSelectedCollegeId] = useState<number | null>(
+    null
+  );
+  const [open, setOpen] = useState(false);
+
+  // Extract unique colleges from results
+  const colleges = useMemo(() => {
+    const collegeMap = new Map<number, College>();
+    results.forEach((p) => {
+      if (p.college) {
+        collegeMap.set(p.college.college_id, p.college);
+      }
+    });
+    return Array.from(collegeMap.values()).sort((a, b) =>
+      a.name.localeCompare(b.name)
+    );
+  }, [results]);
+
+  // Filter results based on selected college
+  const filteredResults = useMemo(() => {
+    if (selectedCollegeId === null) return results;
+    return results.filter((p) => p.college?.college_id === selectedCollegeId);
+  }, [results, selectedCollegeId]);
 
   async function handleSearch() {
     if (!query.trim()) return;
@@ -45,20 +96,18 @@ export default function Page() {
     setLoading(true);
     setError(null);
     setSelectedIds(new Set());
+    setSelectedCollegeId(null);
 
     try {
-      const res = await fetch(
-        `${API}/vector_search/professors`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            q: query,
-            k: 10,
-            s: 0.35,
-          }),
-        }
-      );
+      const res = await fetch(`${API}/vector_search/professors`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          q: query,
+          k: 10,
+          s: 0.35,
+        }),
+      });
 
       if (!res.ok) throw new Error("Search failed");
 
@@ -80,7 +129,7 @@ export default function Page() {
   }
 
   function selectAll() {
-    setSelectedIds(new Set(results.map((r) => r.professor_id)));
+    setSelectedIds(new Set(filteredResults.map((r) => r.professor_id)));
   }
 
   function deselectAll() {
@@ -88,7 +137,9 @@ export default function Page() {
   }
 
   function exportCSV() {
-    const selected = results.filter((r) => selectedIds.has(r.professor_id));
+    const selected = filteredResults.filter((r) =>
+      selectedIds.has(r.professor_id)
+    );
 
     const header = [
       "professor_id",
@@ -120,10 +171,7 @@ export default function Page() {
       )
       .join("\n");
 
-    const blob = new Blob([csv], {
-      type: "text/csv;charset=utf-8;",
-    });
-
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -132,9 +180,13 @@ export default function Page() {
     URL.revokeObjectURL(url);
   }
 
+  const selectedCollege = colleges.find(
+    (c) => c.college_id === selectedCollegeId
+  );
+
   return (
-    <div className="min-h-screen w-full bg-background px-6 py-10">
-      <div className="mx-auto max-w-3xl space-y-6">
+    <div className="min-h-screen w-full px-6 py-10">
+      <div className="mx-auto space-y-6">
         {/* Search */}
         <div className="flex gap-2">
           <Input
@@ -142,6 +194,7 @@ export default function Page() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+            className="flex-1"
           />
           <Button onClick={handleSearch} disabled={loading}>
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Search"}
@@ -150,9 +203,64 @@ export default function Page() {
 
         {error && <p className="text-sm text-destructive">{error}</p>}
 
-        {/* Selection toolbar */}
+        {/* Filter and Selection toolbar */}
         {results.length > 0 && (
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            {/* College Filter */}
+            <Popover open={open} onOpenChange={setOpen}>
+              <PopoverTrigger asChild>
+                <Button variant="outline" size="sm" className="gap-2">
+                  {selectedCollege ? (
+                    <>
+                      {selectedCollege.name}
+                      {selectedCollege.code && ` (${selectedCollege.code})`}
+                    </>
+                  ) : (
+                    <>
+                      Filter by College
+                      <ChevronDown className="h-4 w-4 opacity-50" />
+                    </>
+                  )}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-[300px] p-0" align="start">
+                <Command>
+                  <CommandInput placeholder="Search colleges..." />
+                  <CommandList>
+                    <CommandEmpty>No colleges found.</CommandEmpty>
+                    <CommandGroup>
+                      {colleges.map((college) => (
+                        <CommandItem
+                          key={college.college_id}
+                          value={`${college.name} ${college.code || ""}`}
+                          onSelect={() => {
+                            setSelectedCollegeId(college.college_id);
+                            setOpen(false);
+                          }}
+                        >
+                          {college.name}
+                          {college.code && ` (${college.code})`}
+                        </CommandItem>
+                      ))}
+                    </CommandGroup>
+                  </CommandList>
+                </Command>
+              </PopoverContent>
+            </Popover>
+
+            {selectedCollegeId !== null && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setSelectedCollegeId(null)}
+              >
+                <X className="h-4 w-4 mr-1" />
+                Clear filter
+              </Button>
+            )}
+
+            <div className="flex-1" />
+
             <Button variant="outline" size="sm" onClick={selectAll}>
               Select all
             </Button>
@@ -170,72 +278,103 @@ export default function Page() {
           </div>
         )}
 
-        {/* Results */}
-        <div className="space-y-4">
-          {results.map((p) => {
-            const checked = selectedIds.has(p.professor_id);
+        {/* Results count */}
+        {results.length > 0 && (
+          <p className="text-sm text-muted-foreground">
+            Showing {filteredResults.length} of {results.length} results
+          </p>
+        )}
 
-            return (
-              <Card key={p.professor_id}>
-                <CardHeader className="space-y-1">
-                  <div className="flex flex-row items-start gap-3">
-                    <Checkbox
-                      checked={checked}
-                      onCheckedChange={() => toggleSelect(p.professor_id)}
-                      className="mt-1"
-                    />
+        {/* Results Table */}
+        {filteredResults.length > 0 && (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>
+                  <Checkbox
+                    checked={
+                      filteredResults.length > 0 &&
+                      filteredResults.every((r) =>
+                        selectedIds.has(r.professor_id)
+                      )
+                    }
+                    onCheckedChange={(checked) =>
+                      checked ? selectAll() : deselectAll()
+                    }
+                  />
+                </TableHead>
+                <TableHead>Name</TableHead>
+                <TableHead>Title</TableHead>
+                <TableHead>Department</TableHead>
+                <TableHead>School</TableHead>
+                <TableHead>College</TableHead>
+                <TableHead>Email</TableHead>
+                <TableHead>Score</TableHead>
+              </TableRow>
+            </TableHeader>
 
-                    <div className="flex-1">
-                      <CardTitle className="flex items-center justify-between">
+            <TableBody>
+              {filteredResults.map((p) => {
+                const checked = selectedIds.has(p.professor_id);
+                return (
+                  <TableRow key={p.professor_id}>
+                    <TableCell>
+                      <Checkbox
+                        checked={checked}
+                        onCheckedChange={() => toggleSelect(p.professor_id)}
+                      />
+                    </TableCell>
+
+                    <TableCell>
+                      <a
+                        className="hover:underline"
+                        target="_blank"
+                        href={`/professors/${p.professor_id}`}
+                      >
+                        {p.name}
+                      </a>
+                    </TableCell>
+
+                    <TableCell>{p.title ?? "-"}</TableCell>
+
+                    <TableCell>
+                      {p.department
+                        ? `${p.department.name}${
+                            p.department.code ? ` (${p.department.code})` : ""
+                          }`
+                        : "-"}
+                    </TableCell>
+
+                    <TableCell>
+                      {p.school
+                        ? `${p.school.name}${
+                            p.school.code ? ` (${p.school.code})` : ""
+                          }`
+                        : "-"}
+                    </TableCell>
+
+                    <TableCell>
+                      {p.college ? (
                         <a
                           className="hover:underline"
                           target="_blank"
-                          href={`/professors/${p.professor_id}`}
+                          href={`/colleges/${p.college.college_id}`}
                         >
-                          {p.name}
+                          {p.college.name}
+                          {p.college.code ? ` (${p.college.code})` : ""}
                         </a>
-                        <Badge variant="secondary">
-                          {(p.score * 100).toFixed(1)}%
-                        </Badge>
-                      </CardTitle>
-
-                      {p.title && <CardDescription>{p.title}</CardDescription>}
-
-                      {p.department && (
-                        <div className="flex gap-2 text-xs text-muted-foreground">
-                          <span>{p.department.name}</span>
-                          {p.department.code && (
-                            <span>({p.department.code})</span>
-                          )}
-                        </div>
+                      ) : (
+                        "-"
                       )}
-
-                      {p.primary_email && (
-                        <p className="text-sm text-primary">
-                          {p.primary_email}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                </CardHeader>
-
-                <CardContent className="space-y-2">
-                  {p.bio && (
-                    <p className="text-sm leading-relaxed text-muted-foreground line-clamp-4">
-                      {p.bio}
-                    </p>
-                  )}
-                </CardContent>
-              </Card>
-            );
-          })}
-
-          {!loading && results.length === 0 && query && (
-            <p className="text-sm text-muted-foreground">
-              No professors matched your search.
-            </p>
-          )}
-        </div>
+                    </TableCell>
+                    <TableCell>{p.primary_email ?? "-"}</TableCell>
+                    <TableCell>{(p.score * 100).toFixed(1)}%</TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        )}
       </div>
     </div>
   );
