@@ -236,7 +236,7 @@ export default function Page({
   }
 
   return (
-    <div className="p-5 w-full flex flex-col items-center">
+    <div className="p-5 w-full flex flex-col items-center min-h-[calc(100vh-50px)]">
       <div className="flex flex-col items-start gap-4 w-full">
         <form
           onSubmit={handleSubmit}
@@ -408,65 +408,69 @@ export default function Page({
                 </select>
               </div>
             </div>
-
-            <Table className="table-fixed w-full">
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-[260px]">Title</TableHead>
-                  <TableHead>Edition</TableHead>
-                  <TableHead>Contributors</TableHead>
-                  <TableHead>Publisher</TableHead>
-                  <TableHead>Year</TableHead>
-                  <TableHead>Pages</TableHead>
-                  <TableHead>ISBN-13</TableHead>
-                  <TableHead className="text-right">Price</TableHead>
-                  <TableHead className="text-right">Used</TableHead>
-                </TableRow>
-              </TableHeader>
-
-              <TableBody>
-                {visibleTextbooks.map((tb) => (
-                  <TableRow key={tb.isbn_13}>
-                    <TableCell className="whitespace-normal wrap-break-word max-w-[260px]">
-                      <a
-                        href={tb.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-blue-600 underline"
-                      >
-                        {tb.title}
-                      </a>
-                    </TableCell>
-
-                    <TableCell className="whitespace-normal">
-                      {tb.edition ?? "—"}
-                    </TableCell>
-
-                    <TableCell className="whitespace-normal wrap-break-word max-w-[220px]">
-                      {tb.contributors?.join(", ") ?? "—"}
-                    </TableCell>
-
-                    <TableCell className="whitespace-normal wrap-break-word max-w-[180px]">
-                      {tb.publisher}
-                    </TableCell>
-
-                    <TableCell>{tb.publication_year ?? "—"}</TableCell>
-
-                    <TableCell>{tb.print_length ?? "—"}</TableCell>
-
-                    <TableCell className="font-mono text-sm">
-                      {tb.isbn_13}
-                    </TableCell>
-
-                    <TableCell className="text-right">
-                      {tb.list_price ? `$${tb.list_price}` : "—"}
-                    </TableCell>
-
-                    <TableCell className="text-right">{tb.count}</TableCell>
+            {visibleTextbooks.length === 0 && (
+              <p className="text-center">No results found.</p>
+            )}
+            {visibleTextbooks.length > 0 && (
+              <Table className="table-fixed w-full">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-[260px]">Title</TableHead>
+                    <TableHead>Edition</TableHead>
+                    <TableHead>Contributors</TableHead>
+                    <TableHead>Publisher</TableHead>
+                    <TableHead>Year</TableHead>
+                    <TableHead>Pages</TableHead>
+                    <TableHead>ISBN-13</TableHead>
+                    <TableHead className="text-right">Price</TableHead>
+                    <TableHead className="text-right">Used</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+
+                <TableBody>
+                  {visibleTextbooks.map((tb) => (
+                    <TableRow key={tb.isbn_13}>
+                      <TableCell className="whitespace-normal wrap-break-word max-w-[260px]">
+                        <a
+                          href={tb.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-blue-600 underline"
+                        >
+                          {tb.title}
+                        </a>
+                      </TableCell>
+
+                      <TableCell className="whitespace-normal">
+                        {tb.edition ?? "—"}
+                      </TableCell>
+
+                      <TableCell className="whitespace-normal wrap-break-word max-w-[220px]">
+                        {tb.contributors?.join(", ") ?? "—"}
+                      </TableCell>
+
+                      <TableCell className="whitespace-normal wrap-break-word max-w-[180px]">
+                        {tb.publisher}
+                      </TableCell>
+
+                      <TableCell>{tb.publication_year ?? "—"}</TableCell>
+
+                      <TableCell>{tb.print_length ?? "—"}</TableCell>
+
+                      <TableCell className="font-mono text-sm">
+                        {tb.isbn_13}
+                      </TableCell>
+
+                      <TableCell className="text-right">
+                        {tb.list_price ? `$${tb.list_price}` : "—"}
+                      </TableCell>
+
+                      <TableCell className="text-right">{tb.count}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
           </div>
 
           <Separator orientation="horizontal" className="mt-4 mb-4" />
@@ -623,13 +627,11 @@ export default function Page({
                           onClick={(e) => e.stopPropagation()}
                           className="max-w-[300px] break-words whitespace-pre-wrap"
                         >
-                          
                           {r.description
                             ? r.description.length > 200
                               ? r.description.slice(0, 200) + "…"
                               : r.description
                             : "—"}
-
                         </TableCell>
                         <TableCell>
                           {r.textbooks && r.textbooks.length > 0 ? (
