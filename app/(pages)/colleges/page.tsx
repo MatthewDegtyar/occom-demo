@@ -1,146 +1,226 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "next/navigation";
-import {
-  Chart as ChartJS,
-  BarElement,
-  CategoryScale,
-  LinearScale,
-  Tooltip,
-  Legend,
-} from "chart.js";
-import { Bar } from "react-chartjs-2";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
+import { API_BASE_URL as API } from "@/lib/config";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  Popover,
+  PopoverTrigger,
+  PopoverContent,
+} from "@/components/ui/popover";
+import {
+  Command,
+  CommandInput,
+  CommandList,
+  CommandEmpty,
+  CommandGroup,
+  CommandItem,
+} from "@/components/ui/command";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Badge } from "@/components/ui/badge";
+import { ChevronDown, X } from "lucide-react";
 
-ChartJS.register(BarElement, CategoryScale, LinearScale, Tooltip, Legend);
-
-export type College = {
+type College = {
   college_id: number;
   name: string;
-  abbreviation: string | null;
-  location: string | null;
-  website: string | null;
-  contact_email: string | null;
-  phone: string | null;
-  addr: string | null;
   city: string | null;
   state: string | null;
-  zip: string | null;
-  latitude: number | null;
-  longitude: number | null;
-  created_at: string | null;
-  updated_at: string | null;
+  website: string | null;
 };
 
-import { API_BASE_URL as API} from "@/lib/config";
-
 function CollegesContent() {
-  const searchParams = useSearchParams();
-  const [data, setData] = useState<College[] | null>(null);
-
-  const paramsObj = useMemo(() => {
-    const o: Record<string, string> = {};
-    searchParams.forEach((value, key) => (o[key] = value));
-    return o;
-  }, [searchParams]);
-
-  const queryString = new URLSearchParams(paramsObj).toString();
+  const [data, setData] = useState<College[]>([]);
+  const [search, setSearch] = useState("");
+  const [selectedStates, setSelectedStates] = useState<string[]>([]);
+  const [allStates, setAllStates] = useState<string[]>([]);
+  const [stateOpen, setStateOpen] = useState(false);
+  const [cityFilter, setCityFilter] = useState("");
+  const [offset, setOffset] = useState(0);
+  const [loading, setLoading] = useState(false);
+  const [hasMore, setHasMore] = useState(true);
+  const limit = 50;
 
   useEffect(() => {
-    async function load() {
-      const res = await fetch(`${API}/colleges?${queryString}`);
-      const json = await res.json();
-      setData(json);
-    }
-    load();
-  }, [queryString]);
+    fetch(`${API}/colleges/states`).then(r => r.json()).then(setAllStates);
+  }, []);
 
-  const barChartData = useMemo(() => {
-    if (!data) return null;
-    const counts: Record<string, number> = {};
-    data.forEach((c) => {
-      if (!c.state) return;
-      counts[c.state] = (counts[c.state] || 0) + 1;
-    });
-    return {
-      labels: Object.keys(counts),
-      datasets: [
-        {
-          label: "Colleges Per State",
-          data: Object.values(counts),
-          backgroundColor: "rgba(56, 132, 255, 0.6)",
-        },
-      ],
-    };
-  }, [data]);
+  async function load(reset = false) {
+    setLoading(true);
+    const o = reset ? 0 : offset;
+    const params = new URLSearchParams({ limit: String(limit), offset: String(o) });
+    if (search) params.set("search", search);
+    selectedStates.forEach(s => params.append("state", s));
+    if (cityFilter) params.set("city", cityFilter);
+    const res = await fetch(`${API}/colleges?${params}`);
+    const json = await res.json();
+    if (reset) {
+      setData(json);
+      setOffset(json.length);
+    } else {
+      setData((prev) => [...prev, ...json]);
+      setOffset(o + json.length);
+    }
+    setHasMore(json.length === limit);
+    setLoading(false);
+  }
+
+  useEffect(() => {
+    load(true);
+  }, []);
+
+  function handleSearch() {
+    load(true);
+  }
+
+  function toggleState(s: string) {
+    setSelectedStates(prev =>
+      prev.includes(s) ? prev.filter(x => x !== s) : [...prev, s]
+    );
+  }
 
   return (
-    <div className="p-6 space-y-6 max-w-7xl mx-auto">
-      <h1 className="text-3xl font-semibold">College Search Results</h1>
-
-      <div className="p-4 bg-gray-50 rounded-lg text-sm border">
-        Query Params:
-        <pre>{JSON.stringify(paramsObj, null, 2)}</pre>
+    <div className="p-6 space-y-4 max-w-7xl mx-auto">
+      <h1 className="text-3xl font-semibold">Colleges</h1>
+      <div className="flex gap-2 items-center">
+        <Input
+          placeholder="Search by name..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+          className="max-w-sm"
+        />
+        <Popover open={stateOpen} onOpenChange={setStateOpen}>
+          <PopoverTrigger asChild>
+            <Button variant="outline" className="min-w-[160px] justify-between">
+              {selectedStates.length === 0 ? (
+                <span className="text-muted-foreground">Filter by state</span>
+              ) : (
+                <span className="flex items-center gap-1.5">
+                  <Badge variant="secondary" className="rounded-sm px-1 font-normal">
+                    {selectedStates.length}
+                  </Badge>
+                  <span className="text-sm">
+                    {selectedStates.length === 1 ? "state" : "states"}
+                  </span>
+                </span>
+              )}
+              <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-[220px] p-0" align="start">
+            <Command>
+              <CommandInput placeholder="Search states..." />
+              <div className="flex items-center gap-1 px-2 py-1.5 border-b">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 text-xs flex-1"
+                  onClick={() => setSelectedStates([...allStates])}
+                >
+                  Select All
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 text-xs flex-1"
+                  onClick={() => setSelectedStates([])}
+                >
+                  Clear All
+                </Button>
+              </div>
+              <CommandList className="max-h-[260px]">
+                <CommandEmpty>No states found.</CommandEmpty>
+                <CommandGroup>
+                  {allStates.map(s => (
+                    <CommandItem
+                      key={s}
+                      value={s}
+                      onSelect={() => toggleState(s)}
+                      className="cursor-pointer"
+                    >
+                      <Checkbox
+                        checked={selectedStates.includes(s)}
+                        className="mr-2"
+                      />
+                      {s}
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              </CommandList>
+            </Command>
+          </PopoverContent>
+        </Popover>
+        {selectedStates.length > 0 && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-8 px-2"
+            onClick={() => setSelectedStates([])}
+          >
+            <X className="h-4 w-4" />
+          </Button>
+        )}
+        <Input
+          placeholder="Filter by city..."
+          value={cityFilter}
+          onChange={(e) => setCityFilter(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+          className="max-w-[200px]"
+        />
+        <Button onClick={handleSearch}>Search</Button>
       </div>
 
-      {!data && <p>Loading…</p>}
-      {data && data.length === 0 && <p>No results found.</p>}
+      {data.length === 0 && !loading && <p className="text-muted-foreground">No colleges found.</p>}
 
-      {data && data.length > 0 && (
-        <div className="space-y-6">
-          <h2 className="text-xl font-medium">
-            Found {data.length} college{data.length !== 1 ? "s" : ""}
-          </h2>
-
-          {barChartData && (
-            <div className="p-4 bg-white rounded-xl shadow border">
-              <h3 className="font-semibold mb-3">Distribution by State</h3>
-              <Bar data={barChartData} />
-            </div>
-          )}
-
-          <ul className="space-y-4">
-            {data.map((c) => (
-              <li
-                key={c.college_id}
-                className="p-4 bg-white rounded-xl shadow border hover:bg-gray-50 transition"
-              >
-                <Link
-                  href={`/colleges/${c.college_id}`}
-                  className="block space-y-1"
-                >
-                  <div className="flex justify-between items-center">
-                    <h3 className="font-semibold text-lg hover:text-blue-600">
+      {data.length > 0 && (
+        <div className="rounded-md border">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Name</TableHead>
+                <TableHead>City</TableHead>
+                <TableHead>State</TableHead>
+                <TableHead>Website</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {data.map((c) => (
+                <TableRow key={c.college_id}>
+                  <TableCell>
+                    <Link href={`/colleges/${c.college_id}`} className="text-primary hover:underline font-medium">
                       {c.name}
-                    </h3>
-                    <span className="text-sm text-gray-500">
-                      ID: {c.college_id}
-                    </span>
-                  </div>
-
-                  <p className="text-gray-700">
-                    {c.city}, {c.state}
-                  </p>
-
-                  {c.addr && (
-                    <p className="text-gray-500">{c.addr}</p>
-                  )}
-
-                  {c.website && (
-                    <span className="text-blue-600 text-sm underline">
-                      {c.website}
-                    </span>
-                  )}
-
-                  <div className="text-xs text-gray-400">
-                    Created: {c.created_at || "N/A"}
-                  </div>
-                </Link>
-              </li>
-            ))}
-          </ul>
+                    </Link>
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">{c.city || "—"}</TableCell>
+                  <TableCell className="text-muted-foreground">{c.state || "—"}</TableCell>
+                  <TableCell className="text-sm">
+                    {c.website ? (
+                      <a href={c.website} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+                        {c.website}
+                      </a>
+                    ) : "—"}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         </div>
+      )}
+
+      {hasMore && (
+        <Button variant="outline" onClick={() => load(false)} disabled={loading}>
+          {loading ? "Loading..." : "Load More"}
+        </Button>
       )}
     </div>
   );

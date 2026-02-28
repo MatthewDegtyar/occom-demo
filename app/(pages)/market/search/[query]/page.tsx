@@ -13,7 +13,6 @@ import {
 } from "chart.js";
 import Map, { Coordinate } from "@/components/map";
 import { Spinner } from "@/components/ui/spinner";
-import _professors from "@/.temp_data/merged_instructors.json";
 import {
   Table,
   TableBody,
@@ -24,8 +23,6 @@ import {
 } from "@/components/ui/table";
 import { Separator } from "@/components/ui/separator";
 import { spawnContextMenu } from "@/components/gen-context-menu";
-import { spawnTooltip } from "@/components/tooltip";
-import fake_coursenames from "../../../../../.temp_data/fake_coursenames.json";
 
 import { API_BASE_URL as API } from "@/lib/config";
 
@@ -56,22 +53,7 @@ export default function Page({
   const [loading, setLoading] = useState<boolean>(true);
   const [coords, setCoords] = useState<
     (Coordinate & { number_students?: number; college_id?: number })[]
-  >([
-    {
-      lat: 35.9118,
-      lng: -79.051,
-      label: "University of North Carolina at Chapel Hill (Chapel Hill, NC)",
-      number_students: 1572,
-      college_id: 199120,
-    },
-    {
-      lat: 41.7407,
-      lng: -111.814,
-      label: "Utah State University (Logan, UT)",
-      number_students: 199,
-      college_id: 230728,
-    },
-  ]);
+  >([]);
 
   type Textbook = {
     isbn_13?: string;
@@ -121,44 +103,47 @@ export default function Page({
     publisherFilter === "all" ? true : tb.publisher === publisherFilter
   );
 
-  type Professor = {
-    name: string;
-    email?: string;
-    department?: string;
-  };
-
-  function getRandomCourseName() {
-    const number = Math.floor(Math.random() * 100);
-    return fake_coursenames[number];
-  }
-
-  function pickRandomProfessor(list: Professor[]): Professor | null {
-    if (!list.length) return null;
-    return list[Math.floor(Math.random() * list.length)];
-  }
+  const [buildingMsg, setBuildingMsg] = useState<string | null>(null);
 
   const search = async (q: string, sens: number) => {
     try {
       if (!q.trim()) return;
       setLoading(true);
+      setBuildingMsg(null);
 
       const res = await fetch(`${API}/vector_search/search`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ q, k: 5, s: sens }),
+        body: JSON.stringify({ q, k: 200, s: sens }),
       });
 
       const data = await res.json();
 
-      const _results = (data.results || []).map((r: any) => ({
-        ...r,
-        professor: pickRandomProfessor(_professors),
-      }));
+      if (data.building) {
+        setBuildingMsg(data.message || "Search index is being built. Please try again in a few minutes.");
+      }
 
-      setResults(_results);
-      console.log(_results);
+      setResults(data.results || []);
       setValue(q);
       setSummary(data.summary || null);
+
+      // Build map coords from college data in summary
+      if (data.results?.length && data.summary?.colleges) {
+        const collegeMap = data.summary.colleges;
+        const newCoords = Object.entries(collegeMap)
+          .filter(([, c]: [string, any]) => c.latitude && c.longitude)
+          .map(([id, c]: [string, any]) => ({
+            lat: c.latitude,
+            lng: c.longitude,
+            label: `${c.name || ""} (${c.city || ""}, ${c.state || ""})`,
+            number_students: c.course_count || 0,
+            college_id: parseInt(id),
+          }));
+        setCoords(newCoords);
+      } else {
+        setCoords([]);
+      }
+
       setLoading(false);
     } catch (e) {
       console.error(e);
@@ -235,6 +220,15 @@ export default function Page({
     );
   }
 
+  if (buildingMsg && results.length === 0) {
+    return (
+      <div className="w-screen h-screen flex flex-col items-center justify-center gap-4">
+        <Spinner className="size-[40px]" />
+        <p className="text-muted-foreground text-sm max-w-md text-center">{buildingMsg}</p>
+      </div>
+    );
+  }
+
   return (
     <div className="p-5 w-full flex flex-col items-center min-h-[calc(100vh-50px)]">
       <div className="flex flex-col items-start gap-4 w-full">
@@ -296,22 +290,12 @@ export default function Page({
 
                   <div className="flex flex-wrap items-center gap-4 text-sm p-1">
                     <p>
-                      <span className="font-medium">Colleges Returned:</span>{" "}
+                      <span className="font-medium">Colleges:</span>{" "}
                       {summary.college_count}
                     </p>
                     <p>
-                      <span className="font-medium">Number of Courses:</span>{" "}
+                      <span className="font-medium">Matching Courses:</span>{" "}
                       {results.length}
-                    </p>
-                    <p>
-                      <span className="font-medium">Number of Professors:</span>{" "}
-                      {results.length}
-                    </p>
-                    <p>
-                      <span className="font-medium">
-                        Number of Students in Market:
-                      </span>{" "}
-                      {calculateCourseMarketStudents()}
                     </p>
                   </div>
                 </div>
@@ -507,7 +491,6 @@ export default function Page({
                       <TableHead>Name</TableHead>
                       <TableHead>Match Score</TableHead>
                       <TableHead>College</TableHead>
-                      <TableHead>Professor</TableHead>
                       <TableHead>Description</TableHead>
                       <TableHead>Textbooks</TableHead>
                     </TableRow>
@@ -516,23 +499,11 @@ export default function Page({
                   <TableBody>
                     {visibleResults.map((r) => (
                       <TableRow
-                        key={r.section_id}
+                        key={r.course_id}
                         className="cursor-pointer hover:bg-muted/50"
-                        onMouseOver={(e) => {
-                          const target = e.currentTarget as HTMLElement;
-                          spawnTooltip(target, {
-                            content: (
-                              <div className="flex items-center gap-1">
-                                Right Click Me
-                              </div>
-                            ),
-                            offsetX: 5,
-                            offsetY: -30,
-                          });
-                        }}
                         onClick={() =>
                           window.open(
-                            `/course_sections/${r.section_id}`,
+                            `/courses/${r.course_id}`,
                             "_blank"
                           )
                         }
@@ -575,17 +546,13 @@ export default function Page({
                       >
                         <TableCell>
                           <div className="flex flex-col">
-                            <span>{r.department.name}</span>
-                            <span>
-                              {r.course_code && r.section_code
-                                ? `${r.course_code} - ${r.section_code}`
-                                : r.course_code || r.section_code || ""}
-                            </span>
+                            <span>{r.department?.name || "—"}</span>
+                            <span>{r.course_code || ""}</span>
                           </div>
                         </TableCell>
 
-                        <TableCell className=" font-bold">
-                          {getRandomCourseName()}
+                        <TableCell className="font-bold">
+                          {r.course_title || r.course_code || "—"}
                         </TableCell>
 
                         <TableCell>
@@ -602,22 +569,7 @@ export default function Page({
                               className="hover:underline"
                               onClick={(e) => e.stopPropagation()}
                             >
-                              {r.college.name ? `(${r.college.name})` : ""}
-                            </a>
-                          ) : (
-                            "—"
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          {r.professor ? (
-                            <a
-                              href={`/professor/${r.professor.name}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className=" hover:underline"
-                              onClick={(e) => e.stopPropagation()}
-                            >
-                              {r.professor.name}
+                              {r.college.name || ""}
                             </a>
                           ) : (
                             "—"

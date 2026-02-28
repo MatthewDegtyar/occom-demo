@@ -74,7 +74,7 @@ export default function ProfessorSearchResults({
         const res = await fetch(`${API}/vector_search/professors`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ q: query, k: 10, s: searchS }),
+          body: JSON.stringify({ q: query, k: 50, s: searchS }),
         });
         if (!res.ok) throw new Error("Search failed");
         const data = await res.json();
@@ -168,6 +168,12 @@ export default function ProfessorSearchResults({
     <div className="min-h-screen w-full px-6 py-10">
       {loading && <Loader2 className="animate-spin h-6 w-6 mx-auto" />}
       {error && <p className="text-red-600">{error}</p>}
+
+      {!loading && results.length === 0 && !error && (
+        <p className="text-center text-muted-foreground mt-10">
+          No results found. The search index may still be building — try again in a few minutes.
+        </p>
+      )}
 
       {!loading && results.length > 0 && (
         <>

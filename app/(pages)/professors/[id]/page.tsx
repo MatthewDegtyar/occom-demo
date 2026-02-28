@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
+import Link from "next/link";
 import {
   Card,
   CardHeader,
@@ -12,6 +13,16 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { MatchScoreBadge } from "@/components/match-score-badge";
+import { ReliabilityBadge } from "@/components/reliability-badge";
 
 type Professor = {
   professor_id: number;
@@ -20,7 +31,7 @@ type Professor = {
   bio?: string;
   emails?: string[];
   picture_url?: string;
-  phone_numbers?: string[];
+  phone_numbers?: Array<{ type: string; number: string }>;
   office_location?: string;
   profile_url?: string;
   resume_url?: string;
@@ -32,6 +43,11 @@ type Professor = {
     name: string;
     code: string;
   };
+  school?: {
+    school_id: number;
+    name: string;
+    code?: string;
+  };
   college?: {
     college_id: number;
     name: string;
@@ -39,36 +55,46 @@ type Professor = {
   };
 };
 
-import { API_BASE_URL as API} from "@/lib/config";
+type Match = {
+  id: number;
+  course_id: number;
+  course_code: string;
+  course_title: string;
+  department?: string;
+  composite_score: number;
+  source_reliability: string;
+  information_accuracy: number;
+  is_verified: boolean;
+};
+
+import { API_BASE_URL as API } from "@/lib/config";
 
 export default function Page() {
   const { id } = useParams<{ id: string }>();
   const [professor, setProfessor] = useState<Professor | null>(null);
+  const [matches, setMatches] = useState<Match[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    async function fetchProfessor() {
+    async function fetchData() {
       try {
-        const res = await fetch(
-          `${API}/professors/${id}`
-        );
+        const [profRes, matchRes] = await Promise.all([
+          fetch(`${API}/professors/${id}`),
+          fetch(`${API}/matching/by-professor/${id}`),
+        ]);
 
-        if (!res.ok) {
-          throw new Error("Professor not found");
-        }
-
-        const data = await res.json();
-        console.log(data);
-        setProfessor(data);
-      } catch (err) {
+        if (!profRes.ok) throw new Error("Professor not found");
+        setProfessor(await profRes.json());
+        if (matchRes.ok) setMatches(await matchRes.json());
+      } catch {
         setError("Failed to load professor");
       } finally {
         setLoading(false);
       }
     }
 
-    fetchProfessor();
+    fetchData();
   }, [id]);
 
   if (loading) {
@@ -121,9 +147,11 @@ export default function Page() {
                     </div>
                   ))}
 
-                  {professor.phone_numbers?.map((p) => (
-                    <div key={p}>{p}</div>
-                  ))}
+                  {professor.phone_numbers
+                    ?.filter((p) => p.number && p.number !== "nan")
+                    .map((p, i) => (
+                      <div key={i}>{p.number}</div>
+                    ))}
 
                   {professor.office_location && (
                     <div>{professor.office_location}</div>
@@ -200,6 +228,48 @@ export default function Page() {
           )}
         </CardContent>
       </Card>
+
+      {/* Matched Courses */}
+      {matches.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg">Matched Courses</CardTitle>
+            <CardDescription>Courses matched to this professor by the matching pipeline</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Code</TableHead>
+                  <TableHead>Course</TableHead>
+                  <TableHead>Department</TableHead>
+                  <TableHead>Score</TableHead>
+                  <TableHead>Reliability</TableHead>
+                  <TableHead>Accuracy</TableHead>
+                  <TableHead>Verified</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {matches.map((m) => (
+                  <TableRow key={m.id}>
+                    <TableCell className="font-mono text-sm">{m.course_code}</TableCell>
+                    <TableCell>
+                      <Link href={`/courses/${m.course_id}`} className="text-primary hover:underline font-medium">
+                        {m.course_title}
+                      </Link>
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">{m.department || "—"}</TableCell>
+                    <TableCell><MatchScoreBadge score={m.composite_score} /></TableCell>
+                    <TableCell><Badge className={{A:"bg-green-600 text-white",B:"bg-blue-500 text-white",C:"bg-yellow-500 text-black",D:"bg-orange-500 text-white",F:"bg-red-500 text-white"}[m.source_reliability] ?? "bg-muted"}>{m.source_reliability}</Badge></TableCell>
+                    <TableCell><Badge variant="outline">{m.information_accuracy}</Badge></TableCell>
+                    <TableCell>{m.is_verified ? <Badge className="bg-green-600 text-white">Yes</Badge> : "No"}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

@@ -16,21 +16,45 @@ export default function NavigationMenuBase() {
       className="fixed top-0 left-0 w-screen z-50 backdrop-blur-md bg-white/20 p-2"
     >
       <NavigationMenuList className="flex flex-row gap-4 justify-start w-screen ml-8">
-        {/* Market Search */}
         <NavigationMenuItem>
           <NavigationMenuLink asChild>
-            <Link href="/market">
-              Market Search
-            </Link>
+            <Link href="/colleges">Colleges</Link>
           </NavigationMenuLink>
         </NavigationMenuItem>
 
-        {/* Professor Search */}
         <NavigationMenuItem>
           <NavigationMenuLink asChild>
-            <Link href="/professors/search">
-              Professor Search
-            </Link>
+            <Link href="/schools">Schools</Link>
+          </NavigationMenuLink>
+        </NavigationMenuItem>
+
+        <NavigationMenuItem>
+          <NavigationMenuLink asChild>
+            <Link href="/departments">Departments</Link>
+          </NavigationMenuLink>
+        </NavigationMenuItem>
+
+        <NavigationMenuItem>
+          <NavigationMenuLink asChild>
+            <Link href="/courses">Courses</Link>
+          </NavigationMenuLink>
+        </NavigationMenuItem>
+
+        <NavigationMenuItem>
+          <NavigationMenuLink asChild>
+            <Link href="/professors">Professors</Link>
+          </NavigationMenuLink>
+        </NavigationMenuItem>
+
+        <NavigationMenuItem>
+          <NavigationMenuLink asChild>
+            <Link href="/market">Market Search</Link>
+          </NavigationMenuLink>
+        </NavigationMenuItem>
+
+        <NavigationMenuItem>
+          <NavigationMenuLink asChild>
+            <Link href="/professors/search">Professor Search</Link>
           </NavigationMenuLink>
         </NavigationMenuItem>
       </NavigationMenuList>

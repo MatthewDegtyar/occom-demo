@@ -12,6 +12,7 @@ import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ExternalLink } from "lucide-react";
+import Link from "next/link";
 
 /* =========================
    Types
@@ -26,7 +27,17 @@ export type School = {
   updated_at: string | null;
 };
 
-export type College = {
+export type Department = {
+  department_id: number;
+  name: string;
+  code: string | null;
+  school_id: number;
+  college_id: number;
+  created_at: string | null;
+  updated_at: string | null;
+};
+
+export type CollegeDetail = {
   college_id: number;
   name: string;
   abbreviation: string | null;
@@ -42,104 +53,13 @@ export type College = {
   longitude: number | null;
   created_at: string | null;
   updated_at: string | null;
-
-  // Add the schools array
-  schools?: School[];
+  schools: School[];
+  departments: Department[];
+  schools_count: number;
+  departments_count: number;
+  professors_count: number;
+  courses_count: number;
 };
-
-type YearlyCompletions = {
-  year: number;
-  undergrad: number;
-  graduate: number;
-  doctoral: number;
-};
-
-type DegreeCount = {
-  degree: string;
-  count: number;
-};
-
-type YearlyTopDegrees = {
-  year: number;
-  degrees: DegreeCount[];
-};
-
-/* =========================
-   Deterministic Mock Helpers
-========================= */
-
-function seededRandom(seed: number) {
-  return Math.abs(Math.sin(seed * 9999)) % 1;
-}
-
-function getOnlinePercentage(collegeId: number) {
-  return Math.floor(15 + seededRandom(collegeId + 3) * 65);
-}
-
-/* =========================
-   Degree Completion Trends
-========================= */
-
-function generateHistoricalCompletions(collegeId: number): YearlyCompletions[] {
-  const base = 1500 + seededRandom(collegeId) * 8000;
-  const growth = 0.02 + seededRandom(collegeId + 1) * 0.04;
-
-  return Array.from({ length: 5 }).map((_, i) => {
-    const year = 2019 + i;
-    const factor = Math.pow(1 + growth, i);
-
-    return {
-      year,
-      undergrad: Math.floor(base * factor),
-      graduate: Math.floor(base * 0.42 * factor),
-      doctoral: Math.floor(base * 0.11 * factor),
-    };
-  });
-}
-
-/* =========================
-   IPEDS-Style TOP 5 Degrees
-========================= */
-
-const REAL_DEGREES = [
-  "Business Administration and Management",
-  "Psychology",
-  "Biology / Biological Sciences",
-  "Computer Science",
-  "Registered Nursing / Nursing",
-  "Criminal Justice / Law Enforcement",
-  "Mechanical Engineering",
-  "Economics",
-  "Political Science and Government",
-  "English Language and Literature",
-  "Public Health",
-  "Education, General",
-];
-
-function generateTopDegreesByYear(collegeId: number): YearlyTopDegrees[] {
-  return Array.from({ length: 5 }).map((_, yearIndex) => {
-    const year = 2019 + yearIndex;
-
-    // deterministic shuffle
-    const shuffled = [...REAL_DEGREES].sort(
-      (a, b) =>
-        seededRandom(collegeId + year + a.length) -
-        seededRandom(collegeId + year + b.length)
-    );
-
-    const top5 = shuffled.slice(0, 5);
-
-    return {
-      year,
-      degrees: top5.map((degree, i) => ({
-        degree,
-        count: Math.floor(
-          120 + seededRandom(collegeId + yearIndex * 10 + i) * 900
-        ),
-      })),
-    };
-  });
-}
 
 /* =========================
    Page Component
@@ -153,7 +73,7 @@ export default function CollegePage({
 }) {
   const { id } = use(params);
 
-  const [college, setCollege] = useState<College | null>(null);
+  const [college, setCollege] = useState<CollegeDetail | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -161,8 +81,6 @@ export default function CollegePage({
       try {
         const res = await fetch(`${API}/colleges/${id}`);
         const json = await res.json();
-
-        console.log(json);
         setCollege(json);
       } catch (err) {
         console.error("Failed to load college:", err);
@@ -177,25 +95,13 @@ export default function CollegePage({
     return <p className="p-6 text-center text-muted-foreground">Loading…</p>;
   }
 
-  if (!college) {
+  if (!college || "error" in college) {
     return (
       <p className="p-6 text-center text-red-500 font-semibold">
         College not found.
       </p>
     );
   }
-
-  /* =========================
-     Mock Data
-  ========================= */
-
-  const onlinePct = getOnlinePercentage(college.college_id);
-  const historicals = generateHistoricalCompletions(college.college_id);
-  const topDegrees = generateTopDegreesByYear(college.college_id);
-
-  /* =========================
-     Render
-  ========================= */
 
   return (
     <div className="max-w-3xl mx-auto p-8 space-y-8">
@@ -246,27 +152,30 @@ export default function CollegePage({
         </CardContent>
       </Card>
 
-      {/* Institutional Characteristics */}
+      {/* At a Glance */}
       <Card>
         <CardHeader>
-          <CardTitle>Institutional Characteristics</CardTitle>
-          <CardDescription>IPEDS summary</CardDescription>
+          <CardTitle>At a Glance</CardTitle>
+          <CardDescription>Aggregate counts from database</CardDescription>
         </CardHeader>
-        <CardContent className="text-sm space-y-2">
-          <p>
-            <strong>Online Enrollment:</strong> {onlinePct}%
-          </p>
-          <p>
-            <strong>Delivery Model:</strong>{" "}
-            {onlinePct > 60
-              ? "Primarily Online"
-              : onlinePct > 30
-              ? "Hybrid"
-              : "Primarily In-Person"}
-          </p>
+        <CardContent>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-center">
+            {[
+              { label: "Schools", value: college.schools_count },
+              { label: "Departments", value: college.departments_count },
+              { label: "Professors", value: college.professors_count },
+              { label: "Courses", value: college.courses_count },
+            ].map((item) => (
+              <div key={item.label} className="p-3 rounded-lg bg-gray-50 border">
+                <p className="text-2xl font-bold">{item.value.toLocaleString()}</p>
+                <p className="text-xs text-muted-foreground mt-1">{item.label}</p>
+              </div>
+            ))}
+          </div>
         </CardContent>
       </Card>
 
+      {/* Schools */}
       {college.schools && college.schools.length > 0 && (
         <Card>
           <CardHeader>
@@ -275,68 +184,48 @@ export default function CollegePage({
           </CardHeader>
 
           <CardContent className="space-y-2 text-sm">
-            {college.schools.map(
-              (school: {
-                school_id: number;
-                name: string;
-                code?: string | null;
-              }) => (
-                <div
-                  key={school.school_id}
-                  className="flex justify-between items-center"
-                >
-                  <span>{school.name}</span>
-                  {school.code && (
-                    <Badge variant="outline">{school.code}</Badge>
-                  )}
-                </div>
-              )
-            )}
+            {college.schools.map((school) => (
+              <Link
+                key={school.school_id}
+                href={`/schools/${school.school_id}`}
+                className="flex justify-between items-center p-2 rounded hover:bg-gray-50 transition"
+              >
+                <span className="hover:text-blue-600">{school.name}</span>
+                {school.code && (
+                  <Badge variant="outline">{school.code}</Badge>
+                )}
+              </Link>
+            ))}
           </CardContent>
         </Card>
       )}
 
-      {/* Degree Trends */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Degree Completions (5-Year)</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-2 text-sm">
-          {historicals.map((h) => (
-            <div key={h.year} className="flex justify-between">
-              <span>{h.year}</span>
-              <span>
-                UG: {h.undergrad.toLocaleString()} · GR:{" "}
-                {h.graduate.toLocaleString()} · DR:{" "}
-                {h.doctoral.toLocaleString()}
-              </span>
-            </div>
-          ))}
-        </CardContent>
-      </Card>
+      {/* Departments */}
+      {college.departments && college.departments.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Departments</CardTitle>
+            <CardDescription>
+              {college.departments.length} department{college.departments.length !== 1 ? "s" : ""}
+            </CardDescription>
+          </CardHeader>
 
-      {/* TOP 5 DEGREES PER YEAR */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Top 5 Degrees by Completions (IPEDS)</CardTitle>
-          <CardDescription>Degree programs</CardDescription>
-        </CardHeader>
-
-        <CardContent className="space-y-4">
-          {topDegrees.map((y) => (
-            <div key={y.year}>
-              <p className="font-semibold text-sm mb-2">{y.year}</p>
-              <div className="flex flex-wrap gap-2">
-                {y.degrees.map((d) => (
-                  <Badge key={d.degree} variant="secondary">
-                    {d.degree}: {d.count.toLocaleString()}
-                  </Badge>
-                ))}
-              </div>
-            </div>
-          ))}
-        </CardContent>
-      </Card>
+          <CardContent className="space-y-2 text-sm">
+            {college.departments.map((dept) => (
+              <Link
+                key={dept.department_id}
+                href={`/departments/${dept.department_id}`}
+                className="flex justify-between items-center p-2 rounded hover:bg-gray-50 transition"
+              >
+                <span className="hover:text-blue-600">{dept.name}</span>
+                {dept.code && (
+                  <Badge variant="outline">{dept.code}</Badge>
+                )}
+              </Link>
+            ))}
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

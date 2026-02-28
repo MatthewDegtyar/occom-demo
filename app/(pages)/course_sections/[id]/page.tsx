@@ -144,7 +144,7 @@ export default function CourseSectionPage({
             <>
               <Separator />
               <Button variant="outline" asChild>
-                <a href={`https://cdn.deggie.ai/${section.file_url}`} target="_blank">
+                <a href={`https://cdn.theoccom.com/${section.file_url}`} target="_blank">
                   View Syllabus <ExternalLink className="ml-2 w-4 h-4" />
                 </a>
               </Button>
