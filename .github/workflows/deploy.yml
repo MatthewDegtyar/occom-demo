@@ -73,6 +73,6 @@ jobs:
         run: |
           aws ecs update-service \
             --cluster occom-frontend \
-            --service occom-frontend-service-djq1qvl2 \
+            --service occom-frontend-service \
             --task-definition $TASK_DEF_ARN
  
