@@ -28,7 +28,7 @@ function CourseContent() {
 
         const data = await res.json();
         const pdfName = file.replace("_combined.json", ".pdf");
-        data.pdf_link = `http://127.0.0.1:8000/syllabi/view/${encodeURIComponent(
+        data.pdf_link = `${API}/syllabi/view/${encodeURIComponent(
           pdfName
         )}`;
 

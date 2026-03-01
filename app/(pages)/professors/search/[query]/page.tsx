@@ -29,6 +29,7 @@ import {
 import { Loader2, Download, X, ChevronDown } from "lucide-react";
 import { API_BASE_URL as API } from "@/lib/config";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import dynamic from "next/dynamic";
 import type { Coordinate } from "@/components/map";
 
@@ -372,13 +373,13 @@ export default function ProfessorSearchResults({
                       />
                     </TableCell>
                     <TableCell>
-                      <a
+                      <Link
                         target="_blank"
                         className="hover:underline font-medium text-primary"
                         href={`/professors/${p.professor_id}`}
                       >
                         {p.name}
-                      </a>
+                      </Link>
                     </TableCell>
                     <TableCell className="font-medium">
                       {p.title ?? "-"}
@@ -401,14 +402,14 @@ export default function ProfessorSearchResults({
                     </TableCell>
                     <TableCell>
                       {p.college ? (
-                        <a
+                        <Link
                           className="hover:underline"
                           target="_blank"
                           href={`/colleges/${p.college.college_id}`}
                         >
                           {p.college.name}
                           {p.college.code ? ` (${p.college.code})` : ""}
-                        </a>
+                        </Link>
                       ) : (
                         "-"
                       )}

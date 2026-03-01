@@ -77,7 +77,7 @@ export default function Map({ coords }: MapProps) {
                 <a
                   target="_blank"
                   rel="noopener noreferrer"
-                  href={`/colleges/${point.college_id}`}
+                  href={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/colleges/${point.college_id}`}
                 >
                   <strong>{point.label}</strong>
                 </a>

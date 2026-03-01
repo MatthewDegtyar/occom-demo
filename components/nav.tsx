@@ -14,6 +14,7 @@ import {
 export default function NavigationMenuBase() {
   return (
     <NavigationMenu
+      viewport={false}
       style={{ zIndex: 9999 }}
       className="fixed top-0 left-0 w-screen z-50 backdrop-blur-md bg-white/20 p-2"
     >

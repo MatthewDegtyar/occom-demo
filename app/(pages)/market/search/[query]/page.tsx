@@ -39,6 +39,7 @@ import {
 } from "@/components/ui/command";
 import { spawnContextMenu } from "@/components/gen-context-menu";
 import { Download, ChevronDown, X } from "lucide-react";
+import Link from "next/link";
 
 import { API_BASE_URL as API } from "@/lib/config";
 
@@ -643,7 +644,7 @@ export default function Page({
                           key={r.course_id}
                           className="cursor-pointer hover:bg-muted/50 align-top"
                           onClick={() =>
-                            window.open(`/courses/${r.course_id}`, "_blank")
+                            window.open(`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/courses/${r.course_id}`, "_blank")
                           }
                           onContextMenu={(e) => {
                             const _props = "hover:bg-neutral-100 p-1";
@@ -695,14 +696,14 @@ export default function Page({
 
                           <TableCell className="whitespace-normal break-words align-top">
                             {r.college ? (
-                              <a
+                              <Link
                                 target="_blank"
                                 href={`/colleges/${r.college.college_id}`}
                                 className="hover:underline"
                                 onClick={(e) => e.stopPropagation()}
                               >
                                 {r.college.name || ""}
-                              </a>
+                              </Link>
                             ) : (
                               "—"
                             )}
@@ -710,14 +711,14 @@ export default function Page({
 
                           <TableCell className="whitespace-normal break-words align-top text-muted-foreground">
                             {r.professor ? (
-                              <a
+                              <Link
                                 target="_blank"
                                 href={`/professors/${r.professor.professor_id}`}
                                 className="hover:underline text-foreground"
                                 onClick={(e) => e.stopPropagation()}
                               >
                                 {r.professor.name}
-                              </a>
+                              </Link>
                             ) : (
                               "—"
                             )}
@@ -766,14 +767,14 @@ export default function Page({
                               <div className="text-sm space-y-1">
                                 {(tbExpanded ? r.textbooks : r.textbooks.slice(0, 1)).map((tb: any) => (
                                   <div key={tb.isbn_13 || tb.asin || tb.title}>
-                                    <a
+                                    <Link
                                       href={`/textbook/${tb.isbn_13}`}
                                       target="_blank"
                                       rel="noopener noreferrer"
                                       className="hover:underline italic"
                                     >
                                       {tb.title}
-                                    </a>
+                                    </Link>
                                     {tb.edition && (
                                       <span className="text-muted-foreground ml-1">
                                         ({tb.edition})

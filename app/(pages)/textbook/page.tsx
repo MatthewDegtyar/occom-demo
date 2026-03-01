@@ -55,7 +55,7 @@ function Content() {
   useEffect(() => {
     if (!isbn13) return;
 
-    fetch(`http://localhost:8000/textbooks/isbn/${isbn13}`)
+    fetch(`${API}/textbooks/isbn/${isbn13}`)
       .then((res) => res.json())
       .then(setData)
       .catch(() => setData(null));
