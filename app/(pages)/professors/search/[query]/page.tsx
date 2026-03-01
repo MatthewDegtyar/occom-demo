@@ -5,7 +5,6 @@ import { use, useEffect, useState, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
-
 import {
   Table,
   TableHeader,
@@ -29,8 +28,17 @@ import {
 } from "@/components/ui/command";
 import { Loader2, Download, X, ChevronDown } from "lucide-react";
 import { API_BASE_URL as API } from "@/lib/config";
-import { Label } from "@radix-ui/react-dropdown-menu";
 import { useRouter } from "next/navigation";
+import dynamic from "next/dynamic";
+import type { Coordinate } from "@/components/map";
+
+const LeafletMap = dynamic(() => import("@/components/map"), { ssr: false });
+
+const PRESETS = [
+  { label: "Broad", value: 0.2 },
+  { label: "Balanced", value: 0.35 },
+  { label: "Precise", value: 0.55 },
+] as const;
 
 export default function ProfessorSearchResults({
   params,
@@ -40,7 +48,6 @@ export default function ProfessorSearchResults({
   const searchParams = useSearchParams();
   const _s = parseFloat(searchParams.get("s") || "0.35");
 
-  // Unwrap the params Promise
   const { query } = use(params);
 
   const [results, setResults] = useState<any[]>([]);
@@ -52,20 +59,20 @@ export default function ProfessorSearchResults({
   );
   const [open, setOpen] = useState(false);
 
-  const [value, setValue] = useState(query || "");
+  const [value, setValue] = useState(query?.replace(/%20/g, " ") || "");
   const [s, setS] = useState(_s);
 
   const router = useRouter();
 
   const [searchS, setSearchS] = useState(_s);
-  
+
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!value.trim()) return;
     setSearchS(s);
-    router.push(`/professors/search/${value}?s=${s}`);
+    router.push(`/professors/search/${encodeURIComponent(value)}?s=${s}`);
   }
-  
+
   useEffect(() => {
     async function fetchResults() {
       setLoading(true);
@@ -78,8 +85,6 @@ export default function ProfessorSearchResults({
         });
         if (!res.ok) throw new Error("Search failed");
         const data = await res.json();
-  
-        console.log(data);
         setResults(data.results ?? []);
       } catch {
         setError("Failed to fetch results.");
@@ -105,6 +110,37 @@ export default function ProfessorSearchResults({
     if (selectedCollegeId === null) return results;
     return results.filter((r) => r.college?.college_id === selectedCollegeId);
   }, [results, selectedCollegeId]);
+
+  // Build map coords from college data
+  const mapCoords: Coordinate[] = useMemo(() => {
+    const collegeMap = new Map<
+      number,
+      { lat: number; lng: number; label: string; count: number; college_id: number }
+    >();
+    results.forEach((r) => {
+      if (r.college?.latitude && r.college?.longitude) {
+        const existing = collegeMap.get(r.college.college_id);
+        if (existing) {
+          existing.count += 1;
+        } else {
+          collegeMap.set(r.college.college_id, {
+            lat: r.college.latitude,
+            lng: r.college.longitude,
+            label: `${r.college.name} (${r.college.city || ""}, ${r.college.state || ""})`,
+            count: 1,
+            college_id: r.college.college_id,
+          });
+        }
+      }
+    });
+    return Array.from(collegeMap.values()).map((c) => ({
+      lat: c.lat,
+      lng: c.lng,
+      label: c.label,
+      number_students: c.count,
+      college_id: c.college_id,
+    }));
+  }, [results]);
 
   function toggleSelect(id: number) {
     setSelectedIds((prev) => {
@@ -149,7 +185,9 @@ export default function ProfessorSearchResults({
       p.score.toFixed(4),
     ]);
     const csv = [header, ...rows]
-      .map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(","))
+      .map((r) =>
+        r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")
+      )
       .join("\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
@@ -164,78 +202,81 @@ export default function ProfessorSearchResults({
     (c) => c.college_id === selectedCollegeId
   );
 
+  const uniqueCollegeCount = colleges.length;
+
   return (
     <div className="min-h-screen w-full px-6 py-10">
+      {/* Search Form — always visible at top */}
+      <form
+        className="flex flex-row items-end gap-4 bg-white p-4 rounded-2xl shadow-sm mb-6 max-w-4xl"
+        onSubmit={handleSubmit}
+      >
+        <Input
+          type="text"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          placeholder="e.g., Machine Learning, Organic Chemistry, Critical Theory"
+          className="min-w-[300px] flex-1"
+        />
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-medium text-muted-foreground whitespace-nowrap">
+            Sensitivity
+          </span>
+          {PRESETS.map((p) => (
+            <Button
+              key={p.label}
+              type="button"
+              variant={s === p.value ? "default" : "outline"}
+              size="sm"
+              onClick={() => setS(p.value)}
+            >
+              {p.label}
+            </Button>
+          ))}
+        </div>
+        <Button type="submit" className="min-w-[100px]">
+          Search
+        </Button>
+      </form>
+
       {loading && <Loader2 className="animate-spin h-6 w-6 mx-auto" />}
-      {error && <p className="text-red-600">{error}</p>}
+      {error && <p className="text-destructive">{error}</p>}
 
       {!loading && results.length === 0 && !error && (
         <p className="text-center text-muted-foreground mt-10">
-          No results found. The search index may still be building — try again in a few minutes.
+          No results found. Try broadening your search or lowering the match
+          threshold.
         </p>
       )}
 
       {!loading && results.length > 0 && (
         <>
+          {/* Summary */}
+          <p className="text-sm text-muted-foreground mb-4">
+            Found <strong className="text-foreground">{results.length}</strong>{" "}
+            professors across{" "}
+            <strong className="text-foreground">{uniqueCollegeCount}</strong>{" "}
+            colleges
+          </p>
 
-          <form className="max-w-[500px]" onSubmit={handleSubmit}>
-            <Input
-              type="text"
-              value={value}
-              onChange={(e) => setValue(e.target.value)}
-              placeholder="Search…"
-              className="px-4 w-full py-2 bg-neutral-100 border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-black/20 text-sm"
-            />
-
-            <div className="flex flex-col mt-6">
-              <Label className="text-xs font-medium text-neutral-600">
-                Match Percentage
-              </Label>
-
-              <div className="flex items-center gap-3">
-                <Input
-                  type="range"
-                  min="0"
-                  max="1"
-                  step="0.01"
-                  value={s}
-                  onChange={(e) => setS(parseFloat(e.target.value))}
-                  className="w-full"
-                />
-
-                <div className="relative">
-                  <Input
-                    type="number"
-                    min="0"
-                    max="100"
-                    step="1"
-                    value={Math.round(s * 100)}
-                    onChange={(e) => {
-                      const percent = parseFloat(e.target.value) || 0;
-                      setS(Math.min(1, Math.max(0, percent / 100)));
-                    }}
-                    className="w-20 px-2 py-1 pr-6 rounded-md border border-neutral-200 text-sm focus:outline-none focus:ring-2 focus:ring-black/20"
-                  />
-                  <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-neutral-500">
-                    %
-                  </span>
-                </div>
-              </div>
+          {/* Map */}
+          {mapCoords.length > 0 && (
+            <div className="mb-6 rounded-xl overflow-hidden border">
+              <LeafletMap coords={mapCoords} />
             </div>
+          )}
 
-            <Button type="submit" className="w-full mt-2">
-              Search
-            </Button>
-          </form>
-
-          <div className="flex items-center gap-2 flex-wrap mb-4 mt-4">
+          {/* Toolbar */}
+          <div className="flex items-center gap-2 flex-wrap mb-4">
             <Popover open={open} onOpenChange={setOpen}>
               <PopoverTrigger asChild>
                 <Button variant="outline" size="sm" className="gap-2">
                   {selectedCollege ? (
                     <>
                       {selectedCollege.name}
-                      {selectedCollege.code ? ` (${selectedCollege.code})` : ""}
+                      {selectedCollege.code
+                        ? ` (${selectedCollege.code})`
+                        : ""}
                     </>
                   ) : (
                     <>
@@ -298,79 +339,87 @@ export default function ProfessorSearchResults({
           </div>
 
           {/* Table */}
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>
-                  <Checkbox
-                    checked={filteredResults.every((r) =>
-                      selectedIds.has(r.professor_id)
-                    )}
-                    onCheckedChange={(c) => (c ? selectAll() : deselectAll())}
-                  />
-                </TableHead>
-                <TableHead>Name</TableHead>
-                <TableHead>Title</TableHead>
-                <TableHead>Department</TableHead>
-                <TableHead>School</TableHead>
-                <TableHead>College</TableHead>
-                <TableHead>Email</TableHead>
-                <TableHead>Score</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredResults.map((p) => (
-                <TableRow key={p.professor_id}>
-                  <TableCell>
+          <div className="rounded-md border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-[40px]">
                     <Checkbox
-                      checked={selectedIds.has(p.professor_id)}
-                      onCheckedChange={() => toggleSelect(p.professor_id)}
+                      checked={filteredResults.every((r) =>
+                        selectedIds.has(r.professor_id)
+                      )}
+                      onCheckedChange={(c) =>
+                        c ? selectAll() : deselectAll()
+                      }
                     />
-                  </TableCell>
-                  <TableCell>
-                    <a
-                      target="_blank"
-                      className="hover:underline"
-                      href={`/professors/${p.professor_id}`}
-                    >
-                      {p.name}
-                    </a>
-                  </TableCell>
-                  <TableCell>{p.title ?? "-"}</TableCell>
-                  <TableCell>
-                    {p.department
-                      ? `${p.department.name}${
-                          p.department.code ? ` (${p.department.code})` : ""
-                        }`
-                      : "-"}
-                  </TableCell>
-                  <TableCell>
-                    {p.school
-                      ? `${p.school.name}${
-                          p.school.code ? ` (${p.school.code})` : ""
-                        }`
-                      : "-"}
-                  </TableCell>
-                  <TableCell>
-                    {p.college ? (
-                      <a
-                        className="hover:underline"
-                        target="_blank"
-                        href={`/colleges/${p.college.college_id}`}
-                      >
-                        {p.college.name}
-                        {p.college.code ? ` (${p.college.code})` : ""}
-                      </a>
-                    ) : (
-                      "-"
-                    )}
-                  </TableCell>
-                  <TableCell>{p.primary_email ?? "-"}</TableCell>
-                  <TableCell>{(p.score * 100).toFixed(1)}%</TableCell>
+                  </TableHead>
+                  <TableHead>Name</TableHead>
+                  <TableHead>Title</TableHead>
+                  <TableHead>Department</TableHead>
+                  <TableHead>School</TableHead>
+                  <TableHead>College</TableHead>
+                  <TableHead>Email</TableHead>
+                  <TableHead>Score</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {filteredResults.map((p) => (
+                  <TableRow key={p.professor_id}>
+                    <TableCell>
+                      <Checkbox
+                        checked={selectedIds.has(p.professor_id)}
+                        onCheckedChange={() => toggleSelect(p.professor_id)}
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <a
+                        target="_blank"
+                        className="hover:underline font-medium text-primary"
+                        href={`/professors/${p.professor_id}`}
+                      >
+                        {p.name}
+                      </a>
+                    </TableCell>
+                    <TableCell className="font-medium">
+                      {p.title ?? "-"}
+                    </TableCell>
+                    <TableCell>
+                      {p.department
+                        ? `${p.department.name}${
+                            p.department.code
+                              ? ` (${p.department.code})`
+                              : ""
+                          }`
+                        : "-"}
+                    </TableCell>
+                    <TableCell>
+                      {p.school
+                        ? `${p.school.name}${
+                            p.school.code ? ` (${p.school.code})` : ""
+                          }`
+                        : "-"}
+                    </TableCell>
+                    <TableCell>
+                      {p.college ? (
+                        <a
+                          className="hover:underline"
+                          target="_blank"
+                          href={`/colleges/${p.college.college_id}`}
+                        >
+                          {p.college.name}
+                          {p.college.code ? ` (${p.college.code})` : ""}
+                        </a>
+                      ) : (
+                        "-"
+                      )}
+                    </TableCell>
+                    <TableCell>{p.primary_email ?? "-"}</TableCell>
+                    <TableCell>{(p.score * 100).toFixed(1)}%</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
         </>
       )}
     </div>

@@ -22,7 +22,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { MatchScoreBadge } from "@/components/match-score-badge";
-import { ReliabilityBadge } from "@/components/reliability-badge";
 
 type Professor = {
   professor_id: number;
@@ -115,54 +114,90 @@ export default function Page() {
     );
   }
 
+  const hasContact =
+    professor.emails?.length ||
+    professor.phone_numbers?.some((p) => p.number && p.number !== "nan") ||
+    professor.office_location;
+
   return (
     <div className="mx-auto max-w-3xl p-6 space-y-6 min-h-[calc(100vh-50px)]">
+      {/* Breadcrumb */}
+      <nav className="text-sm text-muted-foreground">
+        <Link href="/professors" className="hover:underline">
+          Professors
+        </Link>
+        <span className="mx-2">/</span>
+        <span className="text-foreground">{professor.name}</span>
+      </nav>
+
       <Card>
         <CardHeader className="flex flex-row w-full items-end">
           {professor?.picture_url && (
-            <img className="size-50 rounded-md object-cover" src={`${professor?.picture_url}`} />
+            <img
+              className="size-50 rounded-md object-cover"
+              src={`${professor?.picture_url}`}
+            />
           )}
           <div className="flex flex-col h-50 justify-between">
             <div>
               <CardTitle>{professor.name}</CardTitle>
               {professor.title && (
-                <CardDescription>{professor.title}</CardDescription>
+                <CardDescription className="text-base font-medium">
+                  {professor.title}
+                </CardDescription>
               )}
 
-              <div className="flex gap-3">
+              <div className="flex gap-3 mt-1">
                 {professor.department && (
                   <Badge variant="secondary">{professor.department.name}</Badge>
                 )}
                 {professor.college && (
-                  <Badge variant="outline">{professor.college.name}</Badge>
+                  <Link href={`/colleges/${professor.college.college_id}`}>
+                    <Badge variant="outline" className="cursor-pointer hover:bg-accent">
+                      {professor.college.name}
+                    </Badge>
+                  </Link>
                 )}
               </div>
             </div>
-            {(professor.emails?.length || professor.phone_numbers?.length) && (
-              <>
-                <div className="space-y-1 text-sm">
-                  {professor.emails?.map((e) => (
-                    <div key={e}>
-                      <p className="text-primary">{e}</p>
-                    </div>
-                  ))}
-
-                  {professor.phone_numbers
-                    ?.filter((p) => p.number && p.number !== "nan")
-                    .map((p, i) => (
-                      <div key={i}>{p.number}</div>
-                    ))}
-
-                  {professor.office_location && (
-                    <div>{professor.office_location}</div>
-                  )}
-                </div>
-              </>
-            )}
           </div>
         </CardHeader>
 
         <CardContent className="space-y-4">
+          {/* Contact Info — grouped section */}
+          {hasContact && (
+            <>
+              <div className="rounded-lg border p-4 space-y-1 text-sm">
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-2">
+                  Contact
+                </p>
+                {professor.emails?.map((e) => (
+                  <div key={e}>
+                    <a
+                      href={`mailto:${e}`}
+                      className="text-primary hover:underline"
+                    >
+                      {e}
+                    </a>
+                  </div>
+                ))}
+
+                {professor.phone_numbers
+                  ?.filter((p) => p.number && p.number !== "nan")
+                  .map((p, i) => (
+                    <div key={i}>{p.number}</div>
+                  ))}
+
+                {professor.office_location && (
+                  <div className="text-muted-foreground">
+                    {professor.office_location}
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+
+          {/* Bio */}
           {professor.bio && (
             <>
               <Separator />
@@ -173,12 +208,15 @@ export default function Page() {
             </>
           )}
 
+          {/* Research Interests */}
           {Array.isArray(professor.research_interests) &&
             professor.research_interests.length > 0 && (
               <>
                 <Separator />
                 <div>
-                  <p className="text-sm font-medium mb-2">Research Interests</p>
+                  <p className="text-sm font-medium mb-2">
+                    Research Interests
+                  </p>
                   <div className="flex flex-wrap gap-2">
                     {professor.research_interests.map((r, i) => (
                       <Badge key={i} variant="secondary">
@@ -190,6 +228,7 @@ export default function Page() {
               </>
             )}
 
+          {/* External Links */}
           {(professor.profile_url ||
             professor.resume_url ||
             professor.linkedin_url) && (
@@ -229,12 +268,19 @@ export default function Page() {
         </CardContent>
       </Card>
 
-      {/* Matched Courses */}
+      {/* Matched Courses — moved up with count */}
       {matches.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg">Matched Courses</CardTitle>
-            <CardDescription>Courses matched to this professor by the matching pipeline</CardDescription>
+            <CardTitle className="text-lg">
+              Matched Courses{" "}
+              <span className="text-sm font-normal text-muted-foreground">
+                ({matches.length})
+              </span>
+            </CardTitle>
+            <CardDescription>
+              Courses matched to this professor by the matching pipeline
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <Table>
@@ -252,17 +298,48 @@ export default function Page() {
               <TableBody>
                 {matches.map((m) => (
                   <TableRow key={m.id}>
-                    <TableCell className="font-mono text-sm">{m.course_code}</TableCell>
+                    <TableCell className="font-mono text-sm">
+                      {m.course_code}
+                    </TableCell>
                     <TableCell>
-                      <Link href={`/courses/${m.course_id}`} className="text-primary hover:underline font-medium">
+                      <Link
+                        href={`/courses/${m.course_id}`}
+                        className="text-primary hover:underline font-medium"
+                      >
                         {m.course_title}
                       </Link>
                     </TableCell>
-                    <TableCell className="text-muted-foreground">{m.department || "—"}</TableCell>
-                    <TableCell><MatchScoreBadge score={m.composite_score} /></TableCell>
-                    <TableCell><Badge className={{A:"bg-green-600 text-white",B:"bg-blue-500 text-white",C:"bg-yellow-500 text-black",D:"bg-orange-500 text-white",F:"bg-red-500 text-white"}[m.source_reliability] ?? "bg-muted"}>{m.source_reliability}</Badge></TableCell>
-                    <TableCell><Badge variant="outline">{m.information_accuracy}</Badge></TableCell>
-                    <TableCell>{m.is_verified ? <Badge className="bg-green-600 text-white">Yes</Badge> : "No"}</TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {m.department || "—"}
+                    </TableCell>
+                    <TableCell>
+                      <MatchScoreBadge score={m.composite_score} />
+                    </TableCell>
+                    <TableCell>
+                      <Badge
+                        className={
+                          {
+                            A: "bg-green-600 text-white",
+                            B: "bg-blue-500 text-white",
+                            C: "bg-yellow-500 text-black",
+                            D: "bg-orange-500 text-white",
+                            F: "bg-red-500 text-white",
+                          }[m.source_reliability] ?? "bg-muted"
+                        }
+                      >
+                        {m.source_reliability}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="outline">{m.information_accuracy}</Badge>
+                    </TableCell>
+                    <TableCell>
+                      {m.is_verified ? (
+                        <Badge className="bg-green-600 text-white">Yes</Badge>
+                      ) : (
+                        "No"
+                      )}
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>

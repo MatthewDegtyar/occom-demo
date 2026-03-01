@@ -7,6 +7,8 @@ import {
   NavigationMenuItem,
   NavigationMenuList,
   NavigationMenuLink,
+  NavigationMenuTrigger,
+  NavigationMenuContent,
 } from "@/components/ui/navigation-menu";
 
 export default function NavigationMenuBase() {
@@ -18,31 +20,9 @@ export default function NavigationMenuBase() {
       <NavigationMenuList className="flex flex-row gap-4 justify-start w-screen ml-8">
         <NavigationMenuItem>
           <NavigationMenuLink asChild>
-            <Link href="/colleges">Colleges</Link>
-          </NavigationMenuLink>
-        </NavigationMenuItem>
-
-        <NavigationMenuItem>
-          <NavigationMenuLink asChild>
-            <Link href="/schools">Schools</Link>
-          </NavigationMenuLink>
-        </NavigationMenuItem>
-
-        <NavigationMenuItem>
-          <NavigationMenuLink asChild>
-            <Link href="/departments">Departments</Link>
-          </NavigationMenuLink>
-        </NavigationMenuItem>
-
-        <NavigationMenuItem>
-          <NavigationMenuLink asChild>
-            <Link href="/courses">Courses</Link>
-          </NavigationMenuLink>
-        </NavigationMenuItem>
-
-        <NavigationMenuItem>
-          <NavigationMenuLink asChild>
-            <Link href="/professors">Professors</Link>
+            <Link href="/" className="font-bold tracking-wide text-sm">
+              OCCOM
+            </Link>
           </NavigationMenuLink>
         </NavigationMenuItem>
 
@@ -56,6 +36,64 @@ export default function NavigationMenuBase() {
           <NavigationMenuLink asChild>
             <Link href="/professors/search">Professor Search</Link>
           </NavigationMenuLink>
+        </NavigationMenuItem>
+
+        <NavigationMenuItem>
+          <NavigationMenuTrigger>Browse</NavigationMenuTrigger>
+          <NavigationMenuContent>
+            <ul className="grid w-[200px] gap-1 p-2">
+              <li>
+                <NavigationMenuLink asChild>
+                  <Link
+                    href="/colleges"
+                    className="block rounded-md px-3 py-2 text-sm hover:bg-accent"
+                  >
+                    Colleges
+                  </Link>
+                </NavigationMenuLink>
+              </li>
+              <li>
+                <NavigationMenuLink asChild>
+                  <Link
+                    href="/schools"
+                    className="block rounded-md px-3 py-2 text-sm hover:bg-accent"
+                  >
+                    Schools
+                  </Link>
+                </NavigationMenuLink>
+              </li>
+              <li>
+                <NavigationMenuLink asChild>
+                  <Link
+                    href="/departments"
+                    className="block rounded-md px-3 py-2 text-sm hover:bg-accent"
+                  >
+                    Departments
+                  </Link>
+                </NavigationMenuLink>
+              </li>
+              <li>
+                <NavigationMenuLink asChild>
+                  <Link
+                    href="/courses"
+                    className="block rounded-md px-3 py-2 text-sm hover:bg-accent"
+                  >
+                    Courses
+                  </Link>
+                </NavigationMenuLink>
+              </li>
+              <li>
+                <NavigationMenuLink asChild>
+                  <Link
+                    href="/professors"
+                    className="block rounded-md px-3 py-2 text-sm hover:bg-accent"
+                  >
+                    Professors
+                  </Link>
+                </NavigationMenuLink>
+              </li>
+            </ul>
+          </NavigationMenuContent>
         </NavigationMenuItem>
       </NavigationMenuList>
     </NavigationMenu>

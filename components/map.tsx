@@ -42,7 +42,7 @@ export default function Map({ coords }: MapProps) {
   const center = getMidpoint(coords);
 
   return (
-    <div className="w-[700px] h-[500px] bg-black">
+    <div className="w-full h-[500px] bg-black">
       <MapContainer
         {...({
           center,

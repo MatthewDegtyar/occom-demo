@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useEffect, useState } from "react";
+import { use, useEffect, useState, useMemo } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Bar } from "react-chartjs-2";
 import {
@@ -13,6 +13,8 @@ import {
 } from "chart.js";
 import Map, { Coordinate } from "@/components/map";
 import { Spinner } from "@/components/ui/spinner";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -22,11 +24,31 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Separator } from "@/components/ui/separator";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
 import { spawnContextMenu } from "@/components/gen-context-menu";
+import { Download, ChevronDown, X } from "lucide-react";
 
 import { API_BASE_URL as API } from "@/lib/config";
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, Legend);
+
+const PRESETS = [
+  { label: "Broad", value: 0.2 },
+  { label: "Balanced", value: 0.35 },
+  { label: "Precise", value: 0.55 },
+] as const;
 
 export default function Page({
   params,
@@ -39,7 +61,7 @@ export default function Page({
   const { query: initialQuery } = use(params);
   const initialSensitivity = parseFloat(searchParams.get("s") || "0.35");
 
-  const [value, setValue] = useState(initialQuery.replace(/%20/g, ""));
+  const [value, setValue] = useState(initialQuery.replace(/%20/g, " "));
 
   const [s, setS] = useState(initialSensitivity);
 
@@ -59,16 +81,13 @@ export default function Page({
     isbn_13?: string;
     isbn_10?: string;
     asin?: string;
-
     title: string;
     edition?: string | null;
     publisher?: string;
     contributors?: string[];
-
     publication_year?: number;
     print_length?: number;
     list_price?: number | null;
-
     url?: string;
   };
 
@@ -79,11 +98,9 @@ export default function Page({
   const dedupedTextbooks: (Textbook & { count: number })[] = Object.values(
     allTextbooks.reduce((acc, tb) => {
       const key = tb.isbn_13 || tb.asin || tb.title;
-
       if (!acc[key]) {
         acc[key] = { ...tb, count: 0 };
       }
-
       acc[key].count += 1;
       return acc;
     }, {} as Record<string, Textbook & { count: number }>)
@@ -94,10 +111,11 @@ export default function Page({
   );
 
   const [publisherFilter, setPublisherFilter] = useState<string>("all");
+  const [publisherOpen, setPublisherOpen] = useState(false);
 
   const publishers = Array.from(
     new Set(dedupedTextbooks.map((tb) => tb.publisher).filter(Boolean))
-  );
+  ).sort() as string[];
 
   const visibleTextbooks = sortedTextbooks.filter((tb) =>
     publisherFilter === "all" ? true : tb.publisher === publisherFilter
@@ -114,20 +132,22 @@ export default function Page({
       const res = await fetch(`${API}/vector_search/search`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ q, k: 200, s: sens }),
+        body: JSON.stringify({ q, k: 500, s: sens }),
       });
 
       const data = await res.json();
 
       if (data.building) {
-        setBuildingMsg(data.message || "Search index is being built. Please try again in a few minutes.");
+        setBuildingMsg(
+          data.message ||
+            "Search index is being built. Please try again in a few minutes."
+        );
       }
 
       setResults(data.results || []);
-      setValue(q);
+      setValue(q.replace(/%20/g, " "));
       setSummary(data.summary || null);
 
-      // Build map coords from college data in summary
       if (data.results?.length && data.summary?.colleges) {
         const collegeMap = data.summary.colleges;
         const newCoords = Object.entries(collegeMap)
@@ -150,10 +170,6 @@ export default function Page({
       setLoading(false);
     }
   };
-
-  function calculateCourseMarketStudents() {
-    return coords.reduce((sum, c) => sum + (c.number_students ?? 0), 0);
-  }
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -201,16 +217,87 @@ export default function Page({
         }
       : null;
 
-  const collegePublisherCharts = summary?.publishers_by_college || {};
+  const [expandedDescs, setExpandedDescs] = useState<Set<number>>(new Set());
+  const [expandedTbs, setExpandedTbs] = useState<Set<number>>(new Set());
+
   const [collegeFilter, setCollegeFilter] = useState<string>("all");
+  const [collegeOpen, setCollegeOpen] = useState(false);
 
   const visibleResults = results.filter((r) =>
     collegeFilter === "all" ? true : r.college?.name === collegeFilter
   );
 
-  const colleges = Array.from(
-    new Set(results.map((r) => r.college?.name).filter(Boolean))
+  const colleges = useMemo(
+    () =>
+      Array.from(
+        new Set(results.map((r) => r.college?.name).filter(Boolean))
+      ).sort() as string[],
+    [results]
   );
+
+  const totalCourses = results.length;
+  const totalColleges = summary?.college_count || 0;
+
+  function exportTextbooksCSV() {
+    const header = [
+      "title",
+      "edition",
+      "author",
+      "publisher",
+      "year",
+      "pages",
+      "isbn_13",
+      "courses_using",
+    ];
+    const rows = visibleTextbooks.map((tb) => [
+      tb.title,
+      tb.edition ?? "",
+      tb.contributors?.join("; ") ?? "",
+      tb.publisher ?? "",
+      tb.publication_year ?? "",
+      tb.print_length ?? "",
+      tb.isbn_13 ?? "",
+      tb.count,
+    ]);
+    downloadCSV([header, ...rows], "textbooks.csv");
+  }
+
+  function exportCoursesCSV() {
+    const header = [
+      "course_code",
+      "course_title",
+      "department",
+      "college",
+      "professor",
+      "description",
+      "match_score",
+    ];
+    const rows = visibleResults.map((r) => [
+      r.course_code || "",
+      r.course_title || "",
+      r.department?.name || "",
+      r.college?.name || "",
+      r.professor?.name || "",
+      r.description || "",
+      (r.score * 100).toFixed(2) + "%",
+    ]);
+    downloadCSV([header, ...rows], "courses.csv");
+  }
+
+  function downloadCSV(data: any[][], filename: string) {
+    const csv = data
+      .map((r) =>
+        r.map((v: any) => `"${String(v).replace(/"/g, '""')}"`).join(",")
+      )
+      .join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
 
   if (loading) {
     return (
@@ -224,7 +311,9 @@ export default function Page({
     return (
       <div className="w-screen h-screen flex flex-col items-center justify-center gap-4">
         <Spinner className="size-[40px]" />
-        <p className="text-muted-foreground text-sm max-w-md text-center">{buildingMsg}</p>
+        <p className="text-muted-foreground text-sm max-w-md text-center">
+          {buildingMsg}
+        </p>
       </div>
     );
   }
@@ -232,189 +321,188 @@ export default function Page({
   return (
     <div className="p-5 w-full flex flex-col items-center min-h-[calc(100vh-50px)]">
       <div className="flex flex-col items-start gap-4 w-full">
+        {/* Search Form */}
         <form
           onSubmit={handleSubmit}
-          className="flex flex-row items-end gap-5 bg-white p-4 rounded-2xl shadow-sm mb-6"
+          className="flex flex-row items-end gap-4 bg-white p-4 rounded-2xl shadow-sm mb-2 w-full max-w-4xl"
         >
-          <input
+          <Input
             type="text"
             value={value}
             onChange={(e) => setValue(e.target.value)}
-            placeholder="Search…"
-            className="px-4 min-w-[300px] py-2 rounded-xl bg-neutral-100 border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-black/20 text-sm"
+            placeholder="e.g., Introduction to Psychology, Risk Analysis, Human Behavior"
+            className="min-w-[300px] flex-1"
           />
-          <div className="flex flex-col gap-2">
-            <label className="text-xs font-medium text-neutral-600">
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-medium text-muted-foreground whitespace-nowrap">
               Sensitivity
-            </label>
-            <div className="flex items-center gap-3">
-              <input
-                type="range"
-                min="0"
-                max="1"
-                step="0.01"
-                value={s}
-                onChange={(e) => setS(parseFloat(e.target.value))}
-                className="w-full"
-              />
-              <input
-                type="number"
-                min="0"
-                max="1"
-                step="0.01"
-                value={s}
-                onChange={(e) =>
-                  setS(
-                    Math.min(1, Math.max(0, parseFloat(e.target.value) || 0))
-                  )
-                }
-                className="w-20 px-2 py-1 rounded-md bg-neutral-100 border border-neutral-200 text-sm focus:outline-none focus:ring-2 focus:ring-black/20"
-              />
-            </div>
+            </span>
+            {PRESETS.map((p) => (
+              <Button
+                key={p.label}
+                type="button"
+                variant={s === p.value ? "default" : "outline"}
+                size="sm"
+                onClick={() => setS(p.value)}
+              >
+                {p.label}
+              </Button>
+            ))}
           </div>
-          <button
-            type="submit"
-            className="px-5 py-2 rounded-xl bg-black text-white text-sm hover:bg-black/80 transition min-w-40"
-          >
-            Go
-          </button>
+          <Button type="submit" className="min-w-[100px]">
+            Search
+          </Button>
         </form>
 
-        <div className="flex flex-col w-full ">
-          <div className="">
-            <Separator orientation="horizontal" className="mt-4 mb-4" />
-            {summary && (
-              <div className="w-full mt-4 mb-4 rounded-xl bg-white">
-                <div className="flex flex-col items-start">
-                  <h2 className="text-lg font-semibold">Summary</h2>
+        {/* Summary Bar */}
+        {summary && (
+          <div className="flex items-center gap-4 text-sm px-1">
+            <span>
+              <strong>{visibleResults.length}</strong>{" "}
+              {visibleResults.length < totalCourses
+                ? `of ${totalCourses} `
+                : ""}
+              matching courses across{" "}
+              <strong>{totalColleges}</strong> colleges
+            </span>
+          </div>
+        )}
 
-                  <div className="flex flex-wrap items-center gap-4 text-sm p-1">
-                    <p>
-                      <span className="font-medium">Colleges:</span>{" "}
-                      {summary.college_count}
-                    </p>
-                    <p>
-                      <span className="font-medium">Matching Courses:</span>{" "}
-                      {results.length}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="mt-4">
-                  <Map coords={coords} />
-                </div>
-                <div className="w-full grid grid-cols-3">
-                  {/**
-                  {chartData && (
-                    <div className="w-full mt-4 bg-white rounded-xl">
-                      <h3 className="font-semibold mb-2">
-                        Courses per College
-                      </h3>
-                      <Bar data={chartData} />
-                    </div>
-                  )}
-                  */}
-                  {publisherChart && (
-                    <div className="w-full mt-10 bg-white p-4 rounded-xl">
-                      <h3 className="font-semibold mb-2">
-                        Textbooks per Publisher
-                      </h3>
-                      <Bar data={publisherChart} />
-                    </div>
-                  )}
-
-                  {Object.entries(collegePublisherCharts).map(
-                    ([collegeId, pubCounts]: any) => {
-                      const collegeName =
-                        summary.colleges[collegeId]?.name || collegeId;
-
-                      return (
-                        <div
-                          key={collegeId}
-                          className="w-full mt-10 bg-white p-4 rounded-xl"
-                        >
-                          <h3 className="font-semibold mb-2">
-                            {collegeName} — Textbooks per Publisher
-                          </h3>
-                          <Bar
-                            data={{
-                              labels: Object.keys(pubCounts),
-                              datasets: [
-                                {
-                                  label: "Textbooks",
-                                  data: Object.values(pubCounts),
-                                  backgroundColor: "rgba(0,0,80,0.7)",
-                                },
-                              ],
-                            }}
-                          />
-                        </div>
-                      );
-                    }
-                  )}
-                </div>
+        <div className="flex flex-col w-full">
+          {summary && (
+            <div className="w-full mt-2 mb-4 rounded-xl bg-white">
+              <div className="mt-4">
+                <Map coords={coords} />
               </div>
-            )}
+              {publisherChart && (
+                <div className="max-w-2xl mx-auto mt-10 bg-white p-4 rounded-xl">
+                  <h3 className="font-semibold mb-2">
+                    Textbooks per Publisher
+                  </h3>
+                  <Bar data={publisherChart} />
+                </div>
+              )}
+            </div>
+          )}
 
-            <Separator orientation="horizontal" className="mt-4 mb-4" />
+          <Separator orientation="horizontal" className="mt-4 mb-4" />
+
+          {/* Textbooks Section */}
+          <div className="flex items-center justify-between mb-4">
             <h2 className="text-lg font-semibold">Textbooks</h2>
+            {visibleTextbooks.length > 0 && (
+              <Button variant="outline" size="sm" onClick={exportTextbooksCSV}>
+                <Download className="h-4 w-4 mr-2" /> Export CSV
+              </Button>
+            )}
+          </div>
 
-            <div className="flex flex-wrap gap-4 mb-4 items-center p-1">
-              {/* Sort */}
-              <div className="flex items-center gap-2">
-                <label className="text-sm font-medium">Sort by usage</label>
-                <select
-                  value={sortByUsage}
-                  onChange={(e) =>
-                    setSortByUsage(e.target.value as "asc" | "desc")
-                  }
-                  className="border rounded-md px-2 py-1 text-sm"
+          <div className="flex flex-wrap gap-4 mb-4 items-center p-1">
+            {/* Sort */}
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-medium">Sort by usage</span>
+              <div className="flex gap-1">
+                <Button
+                  variant={sortByUsage === "desc" ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setSortByUsage("desc")}
                 >
-                  <option value="desc">Most used</option>
-                  <option value="asc">Least used</option>
-                </select>
-              </div>
-
-              {/* Filter */}
-              <div className="flex items-center gap-2">
-                <label className="text-sm font-medium">Publisher</label>
-                <select
-                  value={publisherFilter}
-                  onChange={(e) => setPublisherFilter(e.target.value)}
-                  className="border rounded-md px-2 py-1 text-sm"
+                  Most used
+                </Button>
+                <Button
+                  variant={sortByUsage === "asc" ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setSortByUsage("asc")}
                 >
-                  <option value="all">All</option>
-                  {publishers.map((p) => (
-                    <option key={p} value={p}>
-                      {p}
-                    </option>
-                  ))}
-                </select>
+                  Least used
+                </Button>
               </div>
             </div>
-            {visibleTextbooks.length === 0 && (
-              <p className="text-center">No results found.</p>
+
+            {/* Publisher Filter */}
+            <Popover open={publisherOpen} onOpenChange={setPublisherOpen}>
+              <PopoverTrigger asChild>
+                <Button variant="outline" size="sm" className="gap-2">
+                  {publisherFilter !== "all" ? (
+                    <>{publisherFilter}</>
+                  ) : (
+                    <>
+                      Filter by Publisher
+                      <ChevronDown className="h-4 w-4 opacity-50" />
+                    </>
+                  )}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-[300px] p-0" align="start">
+                <Command>
+                  <CommandInput placeholder="Search publishers..." />
+                  <CommandList>
+                    <CommandEmpty>No publishers found.</CommandEmpty>
+                    <CommandGroup>
+                      {publishers.map((p) => (
+                        <CommandItem
+                          key={p}
+                          onSelect={() => {
+                            setPublisherFilter(p);
+                            setPublisherOpen(false);
+                          }}
+                        >
+                          {p}
+                        </CommandItem>
+                      ))}
+                    </CommandGroup>
+                  </CommandList>
+                </Command>
+              </PopoverContent>
+            </Popover>
+
+            {publisherFilter !== "all" && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setPublisherFilter("all")}
+              >
+                <X className="h-4 w-4 mr-1" /> Clear
+              </Button>
             )}
-            {visibleTextbooks.length > 0 && (
+          </div>
+
+          {visibleTextbooks.length === 0 && (
+            <p className="text-center text-muted-foreground py-8">
+              No textbooks found. Try broadening your search or lowering the
+              match threshold.
+            </p>
+          )}
+          {visibleTextbooks.length > 0 && (
+            <div className="rounded-md border">
               <Table className="table-fixed w-full">
+                <colgroup>
+                  <col className="w-[20%]" />
+                  <col className="w-[8%]" />
+                  <col className="w-[18%]" />
+                  <col className="w-[14%]" />
+                  <col className="w-[7%]" />
+                  <col className="w-[6%]" />
+                  <col className="w-[14%]" />
+                  <col className="w-[13%]" />
+                </colgroup>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="w-[260px]">Title</TableHead>
-                    <TableHead>Edition</TableHead>
-                    <TableHead>Contributors</TableHead>
+                    <TableHead>Title</TableHead>
+                    <TableHead>Ed.</TableHead>
+                    <TableHead>Author</TableHead>
                     <TableHead>Publisher</TableHead>
                     <TableHead>Year</TableHead>
                     <TableHead>Pages</TableHead>
                     <TableHead>ISBN-13</TableHead>
-                    <TableHead className="text-right">Price</TableHead>
-                    <TableHead className="text-right">Used</TableHead>
+                    <TableHead>Courses Using</TableHead>
                   </TableRow>
                 </TableHeader>
 
                 <TableBody>
                   {visibleTextbooks.map((tb) => (
-                    <TableRow key={tb.isbn_13}>
-                      <TableCell className="whitespace-normal wrap-break-word max-w-[260px]">
+                    <TableRow key={tb.isbn_13 || tb.asin || tb.title}>
+                      <TableCell className="whitespace-normal break-words">
                         <a
                           href={tb.url}
                           target="_blank"
@@ -424,204 +512,312 @@ export default function Page({
                           {tb.title}
                         </a>
                       </TableCell>
-
-                      <TableCell className="whitespace-normal">
+                      <TableCell className="whitespace-normal break-words overflow-hidden">
                         {tb.edition ?? "—"}
                       </TableCell>
-
-                      <TableCell className="whitespace-normal wrap-break-word max-w-[220px]">
+                      <TableCell className="whitespace-normal break-words">
                         {tb.contributors?.join(", ") ?? "—"}
                       </TableCell>
-
-                      <TableCell className="whitespace-normal wrap-break-word max-w-[180px]">
+                      <TableCell className="whitespace-normal break-words">
                         {tb.publisher}
                       </TableCell>
-
-                      <TableCell>{tb.publication_year ?? "—"}</TableCell>
-
-                      <TableCell>{tb.print_length ?? "—"}</TableCell>
-
-                      <TableCell className="font-mono text-sm">
+                      <TableCell className="whitespace-nowrap">{tb.publication_year ?? "—"}</TableCell>
+                      <TableCell className="whitespace-nowrap">{tb.print_length ?? "—"}</TableCell>
+                      <TableCell className="font-mono text-sm whitespace-nowrap">
                         {tb.isbn_13}
                       </TableCell>
-
-                      <TableCell className="text-right">
-                        {tb.list_price ? `$${tb.list_price}` : "—"}
-                      </TableCell>
-
-                      <TableCell className="text-right">{tb.count}</TableCell>
+                      <TableCell className="whitespace-nowrap">{tb.count}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
               </Table>
+            </div>
+          )}
+
+          <Separator orientation="horizontal" className="mt-6 mb-4" />
+
+          {/* Courses Section */}
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-lg font-semibold">
+              Courses{" "}
+              <span className="text-sm font-normal text-muted-foreground">
+                ({visibleResults.length})
+              </span>
+            </h2>
+            {visibleResults.length > 0 && (
+              <Button variant="outline" size="sm" onClick={exportCoursesCSV}>
+                <Download className="h-4 w-4 mr-2" /> Export CSV
+              </Button>
             )}
           </div>
 
-          <Separator orientation="horizontal" className="mt-4 mb-4" />
-          <h2 className="text-lg font-semibold">Courses</h2>
-
           {/* College Filter */}
-          <div className="flex items-center gap-2">
-            <label className="text-sm font-medium">College</label>
-            <select
-              value={collegeFilter}
-              onChange={(e) => setCollegeFilter(e.target.value)}
-              className="border rounded-md px-2 py-1 text-sm"
-            >
-              <option value="all">All</option>
-              {colleges.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
+          <div className="flex items-center gap-2 mb-4">
+            <Popover open={collegeOpen} onOpenChange={setCollegeOpen}>
+              <PopoverTrigger asChild>
+                <Button variant="outline" size="sm" className="gap-2">
+                  {collegeFilter !== "all" ? (
+                    <>{collegeFilter}</>
+                  ) : (
+                    <>
+                      Filter by College
+                      <ChevronDown className="h-4 w-4 opacity-50" />
+                    </>
+                  )}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-[300px] p-0" align="start">
+                <Command>
+                  <CommandInput placeholder="Search colleges..." />
+                  <CommandList>
+                    <CommandEmpty>No colleges found.</CommandEmpty>
+                    <CommandGroup>
+                      {colleges.map((c) => (
+                        <CommandItem
+                          key={c}
+                          onSelect={() => {
+                            setCollegeFilter(c);
+                            setCollegeOpen(false);
+                          }}
+                        >
+                          {c}
+                        </CommandItem>
+                      ))}
+                    </CommandGroup>
+                  </CommandList>
+                </Command>
+              </PopoverContent>
+            </Popover>
+
+            {collegeFilter !== "all" && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setCollegeFilter("all")}
+              >
+                <X className="h-4 w-4 mr-1" /> Clear
+              </Button>
+            )}
           </div>
 
           <div className="p-1">
             <div className="w-full">
               {visibleResults.length === 0 && (
-                <p className="text-center">No results found.</p>
+                <p className="text-center text-muted-foreground py-8">
+                  No courses found. Try broadening your search or lowering the
+                  match threshold.
+                </p>
               )}
 
               {visibleResults.length > 0 && (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Dept/Course Code</TableHead>
-                      <TableHead>Name</TableHead>
-                      <TableHead>Match Score</TableHead>
-                      <TableHead>College</TableHead>
-                      <TableHead>Description</TableHead>
-                      <TableHead>Textbooks</TableHead>
-                    </TableRow>
-                  </TableHeader>
-
-                  <TableBody>
-                    {visibleResults.map((r) => (
-                      <TableRow
-                        key={r.course_id}
-                        className="cursor-pointer hover:bg-muted/50"
-                        onClick={() =>
-                          window.open(
-                            `/courses/${r.course_id}`,
-                            "_blank"
-                          )
-                        }
-                        onContextMenu={(e) => {
-                          const _props = "hover:bg-neutral-100 p-1";
-                          spawnContextMenu(e, {
-                            items: [
-                              {
-                                element: (
-                                  <div
-                                    className={`${_props} rounded-sm flex items-center gap-2 whitespace-nowrap`}
-                                  >
-                                    <svg
-                                      className="w-4 h-4 text-gray-800 dark:text-white"
-                                      aria-hidden="true"
-                                      xmlns="http://www.w3.org/2000/svg"
-                                      width="24"
-                                      height="24"
-                                      fill="none"
-                                      viewBox="0 0 24 24"
-                                    >
-                                      <path
-                                        stroke="currentColor"
-                                        strokeLinecap="round"
-                                        strokeWidth="2"
-                                        d="m21 21-3.5-3.5M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z"
-                                      />
-                                    </svg>
-                                    Search Similar Courses
-                                  </div>
-                                ),
-                                onSelect: () => [
-                                  console.log(r.description),
-                                  search(r.description, s),
-                                ],
-                              },
-                            ],
-                          });
-                        }}
-                      >
-                        <TableCell>
-                          <div className="flex flex-col">
-                            <span>{r.department?.name || "—"}</span>
-                            <span>{r.course_code || ""}</span>
-                          </div>
-                        </TableCell>
-
-                        <TableCell className="font-bold">
-                          {r.course_title || r.course_code || "—"}
-                        </TableCell>
-
-                        <TableCell>
-                          <span className="text-xs p-1 px-2 bg-neutral-300 rounded-lg">
-                            {(r.score * 100).toFixed(2)}%
-                          </span>
-                        </TableCell>
-
-                        <TableCell className="whitespace-pre-wrap">
-                          {r.college ? (
-                            <a
-                              target="_blank"
-                              href={`/colleges/${r.college.college_id}`}
-                              className="hover:underline"
-                              onClick={(e) => e.stopPropagation()}
-                            >
-                              {r.college.name || ""}
-                            </a>
-                          ) : (
-                            "—"
-                          )}
-                        </TableCell>
-                        <TableCell
-                          onClick={(e) => e.stopPropagation()}
-                          className="max-w-[300px] break-words whitespace-pre-wrap"
-                        >
-                          {r.description
-                            ? r.description.length > 200
-                              ? r.description.slice(0, 200) + "…"
-                              : r.description
-                            : "—"}
-                        </TableCell>
-                        <TableCell>
-                          {r.textbooks && r.textbooks.length > 0 ? (
-                            <ul className="list-disc pl-4 space-y-1 whitespace-pre-wrap">
-                              {r.textbooks.map((tb: any) => (
-                                <li key={tb.isbn_13 || tb.asin || tb.title}>
-                                  <a
-                                    href={`/textbook/${tb.isbn_13}`}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className=" hover:underline italic"
-                                    onClick={(e) => e.stopPropagation()}
-                                  >
-                                    {tb.title}
-                                  </a>
-
-                                  {tb.edition && (
-                                    <span className="text-muted-foreground ml-1">
-                                      ({tb.edition})
-                                    </span>
-                                  )}
-
-                                  {tb.publication_year && (
-                                    <span className="text-muted-foreground ml-1">
-                                      • {tb.publication_year}
-                                    </span>
-                                  )}
-                                </li>
-                              ))}
-                            </ul>
-                          ) : (
-                            "—"
-                          )}
-                        </TableCell>
+                <div className="rounded-md border">
+                  <Table className="table-fixed w-full">
+                    <colgroup>
+                      <col className="w-[20%]" />
+                      <col className="w-[15%]" />
+                      <col className="w-[12%]" />
+                      <col className="w-[21%]" />
+                      <col className="w-[22%]" />
+                      <col className="w-[10%]" />
+                    </colgroup>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Course</TableHead>
+                        <TableHead>College</TableHead>
+                        <TableHead>Professor</TableHead>
+                        <TableHead>Description</TableHead>
+                        <TableHead>Textbooks</TableHead>
+                        <TableHead>Match Score</TableHead>
                       </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                    </TableHeader>
+
+                    <TableBody>
+                      {visibleResults.map((r) => {
+                        const descExpanded = expandedDescs.has(r.course_id);
+                        const tbExpanded = expandedTbs.has(r.course_id);
+                        const descLong = r.description && r.description.length > 120;
+                        const hasTbs = r.textbooks && r.textbooks.length > 0;
+
+                        return (
+                        <TableRow
+                          key={r.course_id}
+                          className="cursor-pointer hover:bg-muted/50 align-top"
+                          onClick={() =>
+                            window.open(`/courses/${r.course_id}`, "_blank")
+                          }
+                          onContextMenu={(e) => {
+                            const _props = "hover:bg-neutral-100 p-1";
+                            spawnContextMenu(e, {
+                              items: [
+                                {
+                                  element: (
+                                    <div
+                                      className={`${_props} rounded-sm flex items-center gap-2 whitespace-nowrap`}
+                                    >
+                                      <svg
+                                        className="w-4 h-4 text-gray-800 dark:text-white"
+                                        aria-hidden="true"
+                                        xmlns="http://www.w3.org/2000/svg"
+                                        width="24"
+                                        height="24"
+                                        fill="none"
+                                        viewBox="0 0 24 24"
+                                      >
+                                        <path
+                                          stroke="currentColor"
+                                          strokeLinecap="round"
+                                          strokeWidth="2"
+                                          d="m21 21-3.5-3.5M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z"
+                                        />
+                                      </svg>
+                                      Search Similar Courses
+                                    </div>
+                                  ),
+                                  onSelect: () => [
+                                    console.log(r.description),
+                                    search(r.description, s),
+                                  ],
+                                },
+                              ],
+                            });
+                          }}
+                        >
+                          <TableCell className="whitespace-normal break-words align-top">
+                            <div className="flex flex-col">
+                              <span className="font-medium">
+                                {r.course_title || r.course_code || "—"}
+                              </span>
+                              <span className="text-xs text-muted-foreground">
+                                {r.department?.name}{r.course_code ? ` · ${r.course_code}` : ""}
+                              </span>
+                            </div>
+                          </TableCell>
+
+                          <TableCell className="whitespace-normal break-words align-top">
+                            {r.college ? (
+                              <a
+                                target="_blank"
+                                href={`/colleges/${r.college.college_id}`}
+                                className="hover:underline"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                {r.college.name || ""}
+                              </a>
+                            ) : (
+                              "—"
+                            )}
+                          </TableCell>
+
+                          <TableCell className="whitespace-normal break-words align-top text-muted-foreground">
+                            {r.professor ? (
+                              <a
+                                target="_blank"
+                                href={`/professors/${r.professor.professor_id}`}
+                                className="hover:underline text-foreground"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                {r.professor.name}
+                              </a>
+                            ) : (
+                              "—"
+                            )}
+                          </TableCell>
+
+                          <TableCell
+                            onClick={(e) => e.stopPropagation()}
+                            className="whitespace-normal break-words align-top"
+                          >
+                            {r.description ? (
+                              <div className="text-sm">
+                                <span>
+                                  {descExpanded || !descLong
+                                    ? r.description
+                                    : r.description.slice(0, 120) + "..."}
+                                </span>
+                                {descLong && (
+                                  <button
+                                    type="button"
+                                    className="text-xs text-primary hover:underline ml-1 inline"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setExpandedDescs((prev) => {
+                                        const next = new Set(prev);
+                                        next.has(r.course_id)
+                                          ? next.delete(r.course_id)
+                                          : next.add(r.course_id);
+                                        return next;
+                                      });
+                                    }}
+                                  >
+                                    {descExpanded ? "Show less" : "Show more"}
+                                  </button>
+                                )}
+                              </div>
+                            ) : (
+                              "—"
+                            )}
+                          </TableCell>
+
+                          <TableCell
+                            onClick={(e) => e.stopPropagation()}
+                            className="whitespace-normal break-words align-top"
+                          >
+                            {hasTbs ? (
+                              <div className="text-sm space-y-1">
+                                {(tbExpanded ? r.textbooks : r.textbooks.slice(0, 1)).map((tb: any) => (
+                                  <div key={tb.isbn_13 || tb.asin || tb.title}>
+                                    <a
+                                      href={`/textbook/${tb.isbn_13}`}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="hover:underline italic"
+                                    >
+                                      {tb.title}
+                                    </a>
+                                    {tb.edition && (
+                                      <span className="text-muted-foreground ml-1">
+                                        ({tb.edition})
+                                      </span>
+                                    )}
+                                  </div>
+                                ))}
+                                {r.textbooks.length > 1 && (
+                                  <button
+                                    type="button"
+                                    className="text-xs text-primary hover:underline"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setExpandedTbs((prev) => {
+                                        const next = new Set(prev);
+                                        next.has(r.course_id)
+                                          ? next.delete(r.course_id)
+                                          : next.add(r.course_id);
+                                        return next;
+                                      });
+                                    }}
+                                  >
+                                    {tbExpanded
+                                      ? "Show less"
+                                      : `+${r.textbooks.length - 1} more`}
+                                  </button>
+                                )}
+                              </div>
+                            ) : (
+                              "—"
+                            )}
+                          </TableCell>
+
+                          <TableCell className="align-top">
+                            <span className="text-xs p-1 px-2 bg-neutral-300 rounded-lg whitespace-nowrap">
+                              {(r.score * 100).toFixed(2)}%
+                            </span>
+                          </TableCell>
+                        </TableRow>
+                        );
+                      })}
+                    </TableBody>
+                  </Table>
+                </div>
               )}
             </div>
           </div>

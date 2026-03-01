@@ -5,6 +5,7 @@ import Link from "next/link";
 import { API_BASE_URL as API } from "@/lib/config";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -13,6 +14,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Download } from "lucide-react";
 
 type Course = {
   course_id: number;
@@ -58,9 +60,42 @@ function CoursesContent() {
     load(true);
   }
 
+  function exportCSV() {
+    const header = ["code", "title", "level", "credits", "department"];
+    const rows = data.map((c) => [
+      c.course_code,
+      c.course_title,
+      c.level || c.course_level || "",
+      c.credit_hours ?? "",
+      c.department?.name ?? "",
+    ]);
+    const csv = [header, ...rows]
+      .map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(","))
+      .join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "courses.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
   return (
     <div className="p-6 space-y-4 max-w-7xl mx-auto">
-      <h1 className="text-3xl font-semibold">Courses</h1>
+      <div className="flex items-center justify-between">
+        <h1 className="text-3xl font-semibold">Courses</h1>
+        {data.length > 0 && (
+          <div className="flex items-center gap-3">
+            <span className="text-sm text-muted-foreground">
+              Showing {data.length} results
+            </span>
+            <Button variant="outline" size="sm" onClick={exportCSV}>
+              <Download className="h-4 w-4 mr-2" /> Export CSV
+            </Button>
+          </div>
+        )}
+      </div>
       <div className="flex gap-2">
         <Input
           placeholder="Search by title or code..."
@@ -116,7 +151,13 @@ function CoursesContent() {
 
 export default function Page() {
   return (
-    <Suspense fallback={<p className="p-6">Loading…</p>}>
+    <Suspense fallback={
+      <div className="p-6 space-y-4 max-w-7xl mx-auto">
+        <Skeleton className="h-8 w-48" />
+        <Skeleton className="h-10 w-full max-w-sm" />
+        <Skeleton className="h-64 w-full" />
+      </div>
+    }>
       <CoursesContent />
     </Suspense>
   );
