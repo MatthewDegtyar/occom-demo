@@ -78,12 +78,14 @@ All pages use `"use client"` directive. Pattern:
 3. Render with loading/error/empty states
 
 Vector search endpoints:
-- `POST /vector_search/search` — Market search (courses + textbooks), k=500
-- `POST /vector_search/professors` — Professor search by expertise, k=50
+- `POST /vector_search/search` — Market search (courses + textbooks), hybrid BM25 + semantic with RRF fusion
+- `POST /vector_search/professors` — Professor search by expertise, semantic only
+
+Both endpoints accept `{ q, k, s }` where `s` is the result count (top-N): Broad=300, Balanced=150, Precise=50.
 
 ## UI Patterns
 
-- **Sensitivity presets**: Broad (0.20) / Balanced (0.35) / Precise (0.55) — replaces raw slider
+- **Sensitivity presets**: Broad (300 results) / Balanced (150) / Precise (50) — controls result count, not score threshold
 - **CSV export**: Client-side Blob generation on all list and search result pages
 - **Expandable cells**: Description and textbook columns in market search use inline expand/collapse
 - **Breadcrumbs**: College detail and professor detail pages

@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useEffect, useState, useMemo } from "react";
+import React, { use, useEffect, useState, useMemo } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Bar } from "react-chartjs-2";
 import {
@@ -46,9 +46,9 @@ import { API_BASE_URL as API } from "@/lib/config";
 ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, Legend);
 
 const PRESETS = [
-  { label: "Broad", value: 0.2 },
-  { label: "Balanced", value: 0.35 },
-  { label: "Precise", value: 0.55 },
+  { label: "Broad", value: 300 },
+  { label: "Balanced", value: 150 },
+  { label: "Precise", value: 50 },
 ] as const;
 
 export default function Page({
@@ -60,7 +60,7 @@ export default function Page({
   const searchParams = useSearchParams();
 
   const { query: initialQuery } = use(params);
-  const initialSensitivity = parseFloat(searchParams.get("s") || "0.35");
+  const initialSensitivity = parseFloat(searchParams.get("s") || "150");
 
   const [value, setValue] = useState(initialQuery.replace(/%20/g, " "));
 
@@ -133,7 +133,7 @@ export default function Page({
       const res = await fetch(`${API}/vector_search/search`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ q, k: 500, s: sens }),
+        body: JSON.stringify({ q, k: sens, s: sens }),
       });
 
       const data = await res.json();
@@ -157,7 +157,7 @@ export default function Page({
             lat: c.latitude,
             lng: c.longitude,
             label: `${c.name || ""} (${c.city || ""}, ${c.state || ""})`,
-            number_students: c.course_count || 0,
+            number_students: c.section_count || 0,
             college_id: parseInt(id),
           }));
         setCoords(newCoords);
@@ -189,13 +189,13 @@ export default function Page({
   if (summary && summary.colleges) {
     const labels = Object.values(summary.colleges).map((c: any) => c.name);
     const counts = Object.values(summary.colleges).map(
-      (c: any) => c.course_count
+      (c: any) => c.section_count
     );
     chartData = {
       labels,
       datasets: [
         {
-          label: "Courses Returned",
+          label: "Course Sections",
           data: counts,
           backgroundColor: "rgba(0,0,0,0.8)",
         },
@@ -238,6 +238,10 @@ export default function Page({
 
   const totalCourses = results.length;
   const totalColleges = summary?.college_count || 0;
+  const totalSections = results.reduce(
+    (sum: number, r: any) => sum + Math.max((r.sections || []).length, 1),
+    0
+  );
 
   function exportTextbooksCSV() {
     const header = [
@@ -363,7 +367,7 @@ export default function Page({
               {visibleResults.length < totalCourses
                 ? `of ${totalCourses} `
                 : ""}
-              matching courses across{" "}
+              matching courses ({totalSections} sections) across{" "}
               <strong>{totalColleges}</strong> colleges
             </span>
           </div>
@@ -638,11 +642,13 @@ export default function Page({
                         const tbExpanded = expandedTbs.has(r.course_id);
                         const descLong = r.description && r.description.length > 120;
                         const hasTbs = r.textbooks && r.textbooks.length > 0;
+                        const sections = r.sections || [];
+                        const hasSections = sections.length > 0;
 
                         return (
+                        <React.Fragment key={r.course_id}>
                         <TableRow
-                          key={r.course_id}
-                          className="cursor-pointer hover:bg-muted/50 align-top"
+                          className="cursor-pointer hover:bg-muted/50 align-top border-b-0"
                           onClick={() =>
                             window.open(`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/courses/${r.course_id}`, "_blank")
                           }
@@ -814,6 +820,43 @@ export default function Page({
                             </span>
                           </TableCell>
                         </TableRow>
+
+                        {hasSections && sections.map((sec: any) => (
+                          <TableRow key={sec.section_id} className="bg-muted/20 hover:bg-muted/40 border-b-0 last:border-b">
+                            <TableCell className="pl-8 py-1 align-top" colSpan={1}>
+                              <span className="text-xs text-muted-foreground">{sec.section_code || "—"}</span>
+                            </TableCell>
+                            <TableCell className="py-1 align-top text-xs text-muted-foreground">
+                              {sec.semester && sec.term_year
+                                ? `${sec.semester} ${sec.term_year}`
+                                : sec.semester || sec.term_year || ""}
+                            </TableCell>
+                            <TableCell className="py-1 align-top text-xs">
+                              {sec.professor ? (
+                                <Link
+                                  href={`/professors/${sec.professor.professor_id}`}
+                                  target="_blank"
+                                  className="hover:underline text-muted-foreground"
+                                  onClick={(e) => e.stopPropagation()}
+                                >
+                                  {sec.professor.name}
+                                </Link>
+                              ) : (
+                                <span className="text-muted-foreground">—</span>
+                              )}
+                            </TableCell>
+                            <TableCell className="py-1 align-top text-xs text-muted-foreground">
+                              {sec.instruction_mode || ""}
+                            </TableCell>
+                            <TableCell className="py-1 align-top text-xs text-muted-foreground">
+                              {sec.enrollment != null
+                                ? `Enrollment: ${sec.enrollment}${sec.capacity ? ` / ${sec.capacity}` : ""}`
+                                : ""}
+                            </TableCell>
+                            <TableCell className="py-1 align-top" />
+                          </TableRow>
+                        ))}
+                        </React.Fragment>
                         );
                       })}
                     </TableBody>

@@ -36,9 +36,9 @@ import type { Coordinate } from "@/components/map";
 const LeafletMap = dynamic(() => import("@/components/map"), { ssr: false });
 
 const PRESETS = [
-  { label: "Broad", value: 0.2 },
-  { label: "Balanced", value: 0.35 },
-  { label: "Precise", value: 0.55 },
+  { label: "Broad", value: 300 },
+  { label: "Balanced", value: 150 },
+  { label: "Precise", value: 50 },
 ] as const;
 
 export default function ProfessorSearchResults({
@@ -47,7 +47,7 @@ export default function ProfessorSearchResults({
   params: Promise<{ query: string }>;
 }) {
   const searchParams = useSearchParams();
-  const _s = parseFloat(searchParams.get("s") || "0.35");
+  const _s = parseFloat(searchParams.get("s") || "150");
 
   const { query } = use(params);
 
@@ -82,7 +82,7 @@ export default function ProfessorSearchResults({
         const res = await fetch(`${API}/vector_search/professors`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ q: query, k: 50, s: searchS }),
+          body: JSON.stringify({ q: query, k: searchS, s: searchS }),
         });
         if (!res.ok) throw new Error("Search failed");
         const data = await res.json();
@@ -385,20 +385,26 @@ export default function ProfessorSearchResults({
                       {p.title ?? "-"}
                     </TableCell>
                     <TableCell>
-                      {p.department
-                        ? `${p.department.name}${
-                            p.department.code
-                              ? ` (${p.department.code})`
-                              : ""
-                          }`
-                        : "-"}
+                      {p.department ? (
+                        <Link
+                          href={`/departments/${p.department.department_id}`}
+                          target="_blank"
+                          className="text-primary hover:underline"
+                        >
+                          {p.department.name}{p.department.code ? ` (${p.department.code})` : ""}
+                        </Link>
+                      ) : "-"}
                     </TableCell>
                     <TableCell>
-                      {p.school
-                        ? `${p.school.name}${
-                            p.school.code ? ` (${p.school.code})` : ""
-                          }`
-                        : "-"}
+                      {p.school ? (
+                        <Link
+                          href={`/schools/${p.school.school_id}`}
+                          target="_blank"
+                          className="text-primary hover:underline"
+                        >
+                          {p.school.name}{p.school.code ? ` (${p.school.code})` : ""}
+                        </Link>
+                      ) : "-"}
                     </TableCell>
                     <TableCell>
                       {p.college ? (

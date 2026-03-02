@@ -14,9 +14,9 @@ import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 
 const PRESETS = [
-  { label: "Broad", value: 0.2 },
-  { label: "Balanced", value: 0.35 },
-  { label: "Precise", value: 0.55 },
+  { label: "Broad", value: 300 },
+  { label: "Balanced", value: 150 },
+  { label: "Precise", value: 50 },
 ] as const;
 
 type SearchCardProps = {
@@ -35,7 +35,7 @@ export function SearchCard({
   onSubmit,
 }: SearchCardProps) {
   const [value, setValue] = useState("");
-  const [s, setS] = useState(0.35);
+  const [s, setS] = useState(150);
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
