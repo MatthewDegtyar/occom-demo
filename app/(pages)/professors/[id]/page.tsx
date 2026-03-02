@@ -130,24 +130,24 @@ export default function Page() {
         <span className="text-foreground">{professor.name}</span>
       </nav>
 
-      <Card>
-        <CardHeader className="flex flex-row w-full items-end">
-          {professor?.picture_url && (
-            <img
-              className="size-50 rounded-md object-cover"
-              src={`${professor?.picture_url}`}
-            />
-          )}
-          <div className="flex flex-col h-50 justify-between min-w-0">
-            <div>
-              <CardTitle>{professor.name}</CardTitle>
+      <Card className="overflow-hidden">
+        <CardHeader>
+          <div className="flex gap-4 items-end">
+            {professor?.picture_url && (
+              <img
+                className="size-50 shrink-0 rounded-md object-cover"
+                src={`${professor?.picture_url}`}
+              />
+            )}
+            <div className="min-w-0 flex-1">
+              <CardTitle className="truncate">{professor.name}</CardTitle>
               {professor.title && (
-                <CardDescription className="text-base font-medium">
+                <CardDescription className="text-base font-medium line-clamp-2">
                   {professor.title}
                 </CardDescription>
               )}
 
-              <div className="flex flex-wrap gap-2 mt-1">
+              <div className="flex flex-wrap gap-2 mt-2">
                 {professor.department && (
                   <Link href={`/departments/${professor.department.department_id}`}>
                     <Badge variant="secondary" className="cursor-pointer hover:bg-accent">
