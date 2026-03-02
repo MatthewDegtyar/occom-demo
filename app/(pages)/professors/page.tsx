@@ -23,8 +23,9 @@ type Professor = {
   emails?: string[];
   department_id?: number;
   college_id?: number;
-  department?: { name: string };
-  college?: { name: string };
+  department?: { department_id: number; name: string; code?: string };
+  school?: { school_id: number; name: string; code?: string };
+  college?: { college_id: number; name: string; abbreviation?: string };
 };
 
 function ProfessorsContent() {
@@ -62,11 +63,12 @@ function ProfessorsContent() {
   }
 
   function exportCSV() {
-    const header = ["name", "title", "department", "college", "email"];
+    const header = ["name", "title", "department", "school", "college", "email"];
     const rows = data.map((p) => [
       p.name,
       p.title ?? "",
       p.department?.name ?? "",
+      p.school?.name ?? "",
       p.college?.name ?? "",
       Array.isArray(p.emails) && p.emails.length > 0 ? p.emails[0] : "",
     ]);
@@ -118,6 +120,7 @@ function ProfessorsContent() {
                 <TableHead>Name</TableHead>
                 <TableHead>Title</TableHead>
                 <TableHead>Department</TableHead>
+                <TableHead>School</TableHead>
                 <TableHead>College</TableHead>
                 <TableHead>Email</TableHead>
               </TableRow>
@@ -131,8 +134,27 @@ function ProfessorsContent() {
                     </Link>
                   </TableCell>
                   <TableCell className="text-muted-foreground">{p.title || "—"}</TableCell>
-                  <TableCell>{p.department?.name || "—"}</TableCell>
-                  <TableCell>{p.college?.name || "—"}</TableCell>
+                  <TableCell>
+                    {p.department ? (
+                      <Link href={`/departments/${p.department.department_id}`} target="_blank" className="text-primary hover:underline">
+                        {p.department.name}
+                      </Link>
+                    ) : "—"}
+                  </TableCell>
+                  <TableCell>
+                    {p.school ? (
+                      <Link href={`/schools/${p.school.school_id}`} target="_blank" className="text-primary hover:underline">
+                        {p.school.name}
+                      </Link>
+                    ) : "—"}
+                  </TableCell>
+                  <TableCell>
+                    {p.college ? (
+                      <Link href={`/colleges/${p.college.college_id}`} target="_blank" className="text-primary hover:underline">
+                        {p.college.name}
+                      </Link>
+                    ) : "—"}
+                  </TableCell>
                   <TableCell className="text-sm">
                     {Array.isArray(p.emails) && p.emails.length > 0 ? p.emails[0] : "—"}
                   </TableCell>

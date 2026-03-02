@@ -23,7 +23,8 @@ type Course = {
   course_level?: string;
   credit_hours?: number;
   level?: string;
-  department?: { name: string };
+  department?: { department_id: number; name: string; code?: string };
+  school?: { school_id: number; name: string };
 };
 
 function CoursesContent() {
@@ -61,13 +62,14 @@ function CoursesContent() {
   }
 
   function exportCSV() {
-    const header = ["code", "title", "level", "credits", "department"];
+    const header = ["code", "title", "level", "credits", "department", "school"];
     const rows = data.map((c) => [
       c.course_code,
       c.course_title,
       c.level || c.course_level || "",
       c.credit_hours ?? "",
       c.department?.name ?? "",
+      c.school?.name ?? "",
     ]);
     const csv = [header, ...rows]
       .map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(","))
@@ -119,6 +121,7 @@ function CoursesContent() {
                 <TableHead>Level</TableHead>
                 <TableHead>Credits</TableHead>
                 <TableHead>Department</TableHead>
+                <TableHead>School</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -132,7 +135,20 @@ function CoursesContent() {
                   </TableCell>
                   <TableCell>{c.level || c.course_level || "—"}</TableCell>
                   <TableCell>{c.credit_hours ?? "—"}</TableCell>
-                  <TableCell>{c.department?.name || "—"}</TableCell>
+                  <TableCell>
+                    {c.department ? (
+                      <Link href={`/departments/${c.department.department_id}`} target="_blank" className="text-primary hover:underline">
+                        {c.department.name}
+                      </Link>
+                    ) : "—"}
+                  </TableCell>
+                  <TableCell>
+                    {c.school ? (
+                      <Link href={`/schools/${c.school.school_id}`} target="_blank" className="text-primary hover:underline">
+                        {c.school.name}
+                      </Link>
+                    ) : "—"}
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>

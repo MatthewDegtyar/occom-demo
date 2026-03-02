@@ -149,7 +149,18 @@ export default function Page() {
 
               <div className="flex gap-3 mt-1">
                 {professor.department && (
-                  <Badge variant="secondary">{professor.department.name}</Badge>
+                  <Link href={`/departments/${professor.department.department_id}`}>
+                    <Badge variant="secondary" className="cursor-pointer hover:bg-accent">
+                      {professor.department.name}
+                    </Badge>
+                  </Link>
+                )}
+                {professor.school && (
+                  <Link href={`/schools/${professor.school.school_id}`}>
+                    <Badge variant="outline" className="cursor-pointer hover:bg-accent">
+                      {professor.school.name}
+                    </Badge>
+                  </Link>
                 )}
                 {professor.college && (
                   <Link href={`/colleges/${professor.college.college_id}`}>

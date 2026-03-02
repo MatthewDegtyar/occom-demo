@@ -21,7 +21,7 @@ type School = {
   name: string;
   code: string;
   college_id?: number;
-  college?: { name: string };
+  college?: { college_id: number; name: string };
 };
 
 function SchoolsContent() {
@@ -120,7 +120,13 @@ function SchoolsContent() {
                     </Link>
                   </TableCell>
                   <TableCell className="font-mono text-sm">{s.code}</TableCell>
-                  <TableCell>{s.college?.name || "—"}</TableCell>
+                  <TableCell>
+                    {s.college ? (
+                      <Link href={`/colleges/${s.college.college_id}`} target="_blank" className="text-primary hover:underline">
+                        {s.college.name}
+                      </Link>
+                    ) : "—"}
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>

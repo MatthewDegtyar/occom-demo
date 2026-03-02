@@ -92,8 +92,12 @@ export default function Page() {
           <Badge variant="outline" className="w-fit font-mono">{dept.code}</Badge>
           <CardTitle>{dept.name}</CardTitle>
           <CardDescription>
-            {dept.college && <span>College: {dept.college.name}</span>}
-            {dept.school && <span> | School: {dept.school.name}</span>}
+            {dept.college && (
+              <span>College: <Link href={`/colleges/${dept.college.college_id}`} className="text-primary hover:underline">{dept.college.name}</Link></span>
+            )}
+            {dept.school && (
+              <span> | School: <Link href={`/schools/${dept.school.school_id}`} className="text-primary hover:underline">{dept.school.name}</Link></span>
+            )}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-2 text-sm">

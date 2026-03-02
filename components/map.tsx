@@ -82,7 +82,7 @@ export default function Map({ coords }: MapProps) {
                   <strong>{point.label}</strong>
                 </a>
                 <br />
-                Students in course market:{" "}
+                Course sections in market:{" "}
                 {point.number_students ?? "Unknown"}
               </div>
             </Popup>

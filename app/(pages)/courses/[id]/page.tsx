@@ -116,11 +116,18 @@ export default function Page() {
             {course.level && <Badge variant="secondary">{course.level}</Badge>}
           </div>
           <CardTitle className="mt-2">{course.course_title}</CardTitle>
-          {course.department && (
+          {(course.department || course.school) && (
             <CardDescription>
-              <Link href={`/departments/${course.department.department_id}`} className="hover:underline">
-                {course.department.name}
-              </Link>
+              {course.department && (
+                <Link href={`/departments/${course.department.department_id}`} className="text-primary hover:underline">
+                  {course.department.name}
+                </Link>
+              )}
+              {course.school && (
+                <>{course.department && " | "}<Link href={`/schools/${course.school.school_id}`} className="text-primary hover:underline">
+                  {course.school.name}
+                </Link></>
+              )}
             </CardDescription>
           )}
         </CardHeader>

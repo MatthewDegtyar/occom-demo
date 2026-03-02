@@ -1,6 +1,7 @@
 "use client";
 
 import { use, useEffect, useState } from "react";
+import Link from "next/link";
 import {
   Card,
   CardHeader,
@@ -30,6 +31,8 @@ export type CourseSection = {
   class_size: number | null;
   created_at: string | null;
   updated_at: string | null;
+  course?: { course_id: number; course_code: string; course_title: string; department?: { department_id: number; name: string } };
+  professor?: { professor_id: number; name: string };
 };
 
 import { API_BASE_URL as API} from "@/lib/config";
@@ -85,7 +88,15 @@ export default function CourseSectionPage({
           </CardTitle>
 
           <CardDescription>
-            Course {section.course_id} — {section.semester} {section.term_year}
+            <Link href={`/courses/${section.course_id}`} className="text-primary hover:underline">
+              {section.course?.course_title || `Course #${section.course_id}`}
+            </Link>
+            {" — "}{section.semester} {section.term_year}
+            {section.professor && (
+              <> | Professor: <Link href={`/professors/${section.professor.professor_id}`} className="text-primary hover:underline">
+                {section.professor.name}
+              </Link></>
+            )}
           </CardDescription>
         </CardHeader>
 

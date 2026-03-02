@@ -24,8 +24,8 @@ type Section = {
   enrollment?: number;
   course_id?: number;
   professor_id?: number;
-  course?: { course_title: string };
-  professor?: { name: string };
+  course?: { course_id: number; course_code: string; course_title: string };
+  professor?: { professor_id: number; name: string };
 };
 
 function CourseSectionsContent() {
@@ -103,7 +103,13 @@ function CourseSectionsContent() {
               {data.map((s) => (
                 <TableRow key={s.section_id}>
                   <TableCell className="font-mono text-sm">{s.section_code || s.course_code || "—"}</TableCell>
-                  <TableCell>{s.course?.course_title || `Course #${s.course_id}`}</TableCell>
+                  <TableCell>
+                    {s.course ? (
+                      <Link href={`/courses/${s.course.course_id}`} className="text-primary hover:underline">
+                        {s.course.course_title}
+                      </Link>
+                    ) : `Course #${s.course_id}`}
+                  </TableCell>
                   <TableCell>{s.semester || "—"}</TableCell>
                   <TableCell>{s.term_year || "—"}</TableCell>
                   <TableCell>{s.enrollment ?? "—"}</TableCell>

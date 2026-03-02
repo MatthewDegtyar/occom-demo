@@ -22,8 +22,8 @@ type Department = {
   code: string;
   college_id?: number;
   school_id?: number;
-  college?: { name: string };
-  school?: { name: string };
+  college?: { college_id: number; name: string };
+  school?: { school_id: number; name: string; code?: string };
 };
 
 function DepartmentsContent() {
@@ -61,8 +61,8 @@ function DepartmentsContent() {
   }
 
   function exportCSV() {
-    const header = ["name", "code", "college"];
-    const rows = data.map((d) => [d.name, d.code, d.college?.name ?? ""]);
+    const header = ["name", "code", "school", "college"];
+    const rows = data.map((d) => [d.name, d.code, d.school?.name ?? "", d.college?.name ?? ""]);
     const csv = [header, ...rows]
       .map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(","))
       .join("\n");
@@ -110,6 +110,7 @@ function DepartmentsContent() {
               <TableRow>
                 <TableHead>Name</TableHead>
                 <TableHead>Code</TableHead>
+                <TableHead>School</TableHead>
                 <TableHead>College</TableHead>
               </TableRow>
             </TableHeader>
@@ -122,7 +123,20 @@ function DepartmentsContent() {
                     </Link>
                   </TableCell>
                   <TableCell className="font-mono text-sm">{d.code}</TableCell>
-                  <TableCell>{d.college?.name || "—"}</TableCell>
+                  <TableCell>
+                    {d.school ? (
+                      <Link href={`/schools/${d.school.school_id}`} target="_blank" className="text-primary hover:underline">
+                        {d.school.name}
+                      </Link>
+                    ) : "—"}
+                  </TableCell>
+                  <TableCell>
+                    {d.college ? (
+                      <Link href={`/colleges/${d.college.college_id}`} target="_blank" className="text-primary hover:underline">
+                        {d.college.name}
+                      </Link>
+                    ) : "—"}
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>

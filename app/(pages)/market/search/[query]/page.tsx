@@ -2,16 +2,14 @@
 
 import React, { use, useEffect, useState, useMemo } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Bar } from "react-chartjs-2";
-import {
-  Chart as ChartJS,
-  CategoryScale,
-  LinearScale,
-  BarElement,
-  Tooltip,
-  Legend,
-} from "chart.js";
-import Map, { Coordinate } from "@/components/map";
+import dynamic from "next/dynamic";
+import type { Coordinate } from "@/components/map";
+
+const Map = dynamic(() => import("@/components/map"), { ssr: false });
+const Bar = dynamic(
+  () => import("react-chartjs-2").then((mod) => mod.Bar),
+  { ssr: false }
+);
 import { Spinner } from "@/components/ui/spinner";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -43,7 +41,11 @@ import Link from "next/link";
 
 import { API_BASE_URL as API } from "@/lib/config";
 
-ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, Legend);
+if (typeof window !== "undefined") {
+  import("chart.js").then(({ Chart, CategoryScale, LinearScale, BarElement, Tooltip, Legend }) => {
+    Chart.register(CategoryScale, LinearScale, BarElement, Tooltip, Legend);
+  });
+}
 
 const PRESETS = [
   { label: "Broad", value: 300 },
