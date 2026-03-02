@@ -138,7 +138,7 @@ export default function Page() {
               src={`${professor?.picture_url}`}
             />
           )}
-          <div className="flex flex-col h-50 justify-between">
+          <div className="flex flex-col h-50 justify-between min-w-0">
             <div>
               <CardTitle>{professor.name}</CardTitle>
               {professor.title && (
@@ -147,7 +147,7 @@ export default function Page() {
                 </CardDescription>
               )}
 
-              <div className="flex gap-3 mt-1">
+              <div className="flex flex-wrap gap-2 mt-1">
                 {professor.department && (
                   <Link href={`/departments/${professor.department.department_id}`}>
                     <Badge variant="secondary" className="cursor-pointer hover:bg-accent">
