@@ -23,6 +23,11 @@ import {
 } from "@/components/ui/table";
 import { MatchScoreBadge } from "@/components/match-score-badge";
 
+type CvSection = {
+  heading: string;
+  items: Array<{ text: string; year?: string | null }>;
+};
+
 type Professor = {
   professor_id: number;
   name: string;
@@ -35,8 +40,10 @@ type Professor = {
   profile_url?: string;
   resume_url?: string;
   linkedin_url?: string;
+  personal_website?: string[];
   research_interests?: string[];
   publications?: string[];
+  cv_data?: CvSection[] | Record<string, string[]>;
   department?: {
     department_id: number;
     name: string;
@@ -67,6 +74,114 @@ type Match = {
 };
 
 import { API_BASE_URL as API } from "@/lib/config";
+
+function normalizeCvData(
+  data: CvSection[] | Record<string, string[]>
+): CvSection[] {
+  if (Array.isArray(data)) return data;
+  // Dict format: { "education": ["item1", ...], "awards": [...] }
+  return Object.entries(data).map(([key, items]) => ({
+    heading: key.charAt(0).toUpperCase() + key.slice(1).replace(/_/g, " "),
+    items: items.map((text) => ({ text })),
+  }));
+}
+
+function CollapsibleList({
+  items,
+  limit = 5,
+  renderItem,
+}: {
+  items: string[];
+  limit?: number;
+  renderItem: (item: string, i: number) => React.ReactNode;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const visible = expanded ? items : items.slice(0, limit);
+  return (
+    <>
+      <ul className="space-y-1.5">
+        {visible.map((item, i) => renderItem(item, i))}
+      </ul>
+      {items.length > limit && (
+        <button
+          onClick={() => setExpanded(!expanded)}
+          className="text-sm text-primary hover:underline mt-2"
+        >
+          {expanded ? "Show less" : `Show all ${items.length} items`}
+        </button>
+      )}
+    </>
+  );
+}
+
+function CvDataSections({
+  data,
+}: {
+  data: CvSection[] | Record<string, string[]>;
+}) {
+  const sections = normalizeCvData(data);
+  if (sections.length === 0) return null;
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-lg">Curriculum Vitae</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-6">
+        {sections.map((section, i) => {
+          const texts = section.items.map((item) =>
+            typeof item === "string" ? item : item.text
+          );
+          if (texts.length === 0) return null;
+          return (
+            <div key={i}>
+              <p className="text-sm font-medium mb-2">{section.heading}</p>
+              <CollapsibleList
+                items={texts}
+                renderItem={(text, j) => (
+                  <li
+                    key={j}
+                    className="text-sm text-muted-foreground leading-relaxed"
+                  >
+                    {text}
+                  </li>
+                )}
+              />
+            </div>
+          );
+        })}
+      </CardContent>
+    </Card>
+  );
+}
+
+function PublicationsSection({ publications }: { publications: string[] }) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-lg">
+          Publications{" "}
+          <span className="text-sm font-normal text-muted-foreground">
+            ({publications.length})
+          </span>
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <CollapsibleList
+          items={publications}
+          renderItem={(pub, i) => (
+            <li
+              key={i}
+              className="text-sm text-muted-foreground leading-relaxed"
+            >
+              {pub}
+            </li>
+          )}
+        />
+      </CardContent>
+    </Card>
+  );
+}
 
 export default function Page() {
   const { id } = useParams<{ id: string }>();
@@ -242,10 +357,11 @@ export default function Page() {
           {/* External Links */}
           {(professor.profile_url ||
             professor.resume_url ||
-            professor.linkedin_url) && (
+            professor.linkedin_url ||
+            (professor.personal_website && professor.personal_website.length > 0)) && (
             <>
               <Separator />
-              <div className="flex gap-4 text-sm">
+              <div className="flex flex-wrap gap-4 text-sm">
                 {professor.profile_url && (
                   <a
                     href={professor.profile_url}
@@ -273,11 +389,32 @@ export default function Page() {
                     LinkedIn
                   </a>
                 )}
+                {professor.personal_website?.map((url, i) => (
+                  <a
+                    key={i}
+                    href={url}
+                    target="_blank"
+                    className="text-primary hover:underline"
+                  >
+                    {professor.personal_website!.length > 1
+                      ? `Website ${i + 1}`
+                      : "Personal Website"}
+                  </a>
+                ))}
               </div>
             </>
           )}
         </CardContent>
       </Card>
+
+      {/* CV Data sections */}
+      {professor.cv_data && <CvDataSections data={professor.cv_data} />}
+
+      {/* Publications */}
+      {Array.isArray(professor.publications) &&
+        professor.publications.length > 0 && (
+          <PublicationsSection publications={professor.publications} />
+        )}
 
       {/* Matched Courses — moved up with count */}
       {matches.length > 0 && (
