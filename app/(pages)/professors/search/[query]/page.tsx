@@ -275,9 +275,6 @@ export default function ProfessorSearchResults({
                   {selectedCollege ? (
                     <>
                       {selectedCollege.name}
-                      {selectedCollege.code
-                        ? ` (${selectedCollege.code})`
-                        : ""}
                     </>
                   ) : (
                     <>
@@ -302,7 +299,6 @@ export default function ProfessorSearchResults({
                           }}
                         >
                           {college.name}
-                          {college.code ? ` (${college.code})` : ""}
                         </CommandItem>
                       ))}
                     </CommandGroup>
@@ -391,7 +387,7 @@ export default function ProfessorSearchResults({
                           target="_blank"
                           className="text-primary hover:underline"
                         >
-                          {p.department.name}{p.department.code ? ` (${p.department.code})` : ""}
+                          {p.department.name}
                         </Link>
                       ) : "-"}
                     </TableCell>
@@ -402,7 +398,7 @@ export default function ProfessorSearchResults({
                           target="_blank"
                           className="text-primary hover:underline"
                         >
-                          {p.school.name}{p.school.code ? ` (${p.school.code})` : ""}
+                          {p.school.name}
                         </Link>
                       ) : "-"}
                     </TableCell>
@@ -414,7 +410,6 @@ export default function ProfessorSearchResults({
                           href={`/colleges/${p.college.college_id}`}
                         >
                           {p.college.name}
-                          {p.college.code ? ` (${p.college.code})` : ""}
                         </Link>
                       ) : (
                         "-"
