@@ -48,9 +48,9 @@ if (typeof window !== "undefined") {
 }
 
 const PRESETS = [
-  { label: "Broad", value: 300 },
-  { label: "Balanced", value: 150 },
-  { label: "Precise", value: 50 },
+  { label: "Broad", value: 1000 },
+  { label: "Balanced", value: 500 },
+  { label: "Precise", value: 150 },
 ] as const;
 
 export default function Page({
@@ -62,7 +62,7 @@ export default function Page({
   const searchParams = useSearchParams();
 
   const { query: initialQuery } = use(params);
-  const initialSensitivity = parseFloat(searchParams.get("s") || "150");
+  const initialSensitivity = parseFloat(searchParams.get("s") || "500");
 
   const [value, setValue] = useState(initialQuery.replace(/%20/g, " "));
 

@@ -36,9 +36,9 @@ import type { Coordinate } from "@/components/map";
 const LeafletMap = dynamic(() => import("@/components/map"), { ssr: false });
 
 const PRESETS = [
-  { label: "Broad", value: 300 },
-  { label: "Balanced", value: 150 },
-  { label: "Precise", value: 50 },
+  { label: "Broad", value: 1000 },
+  { label: "Balanced", value: 500 },
+  { label: "Precise", value: 150 },
 ] as const;
 
 export default function ProfessorSearchResults({
@@ -47,7 +47,7 @@ export default function ProfessorSearchResults({
   params: Promise<{ query: string }>;
 }) {
   const searchParams = useSearchParams();
-  const _s = parseFloat(searchParams.get("s") || "150");
+  const _s = parseFloat(searchParams.get("s") || "500");
 
   const { query } = use(params);
 
