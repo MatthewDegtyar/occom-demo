@@ -35,6 +35,8 @@ import type { Coordinate } from "@/components/map";
 
 const LeafletMap = dynamic(() => import("@/components/map"), { ssr: false });
 
+export const fetchCache = "force-no-store";
+
 const PRESETS = [
   { label: "Broad", value: 1000 },
   { label: "Balanced", value: 500 },
