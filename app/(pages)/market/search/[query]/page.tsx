@@ -36,10 +36,24 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { spawnContextMenu } from "@/components/gen-context-menu";
-import { Download, ChevronDown, X } from "lucide-react";
+import { MatchScoreBadge } from "@/components/match-score-badge";
+import { Download, ChevronDown, X, GraduationCap, BookOpen, Layers, Library } from "lucide-react";
 import Link from "next/link";
 
 import { API_BASE_URL as API } from "@/lib/config";
+
+const COLLEGE_COLORS = [
+  "#4E79A7", "#F28E2B", "#E15759", "#76B7B2", "#59A14F", "#EDC948",
+  "#B07AA1", "#FF9DA7", "#9C755F", "#BAB0AC", "#6A9FD0", "#D4A373",
+];
+
+function getCollegeColor(name: string): string {
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) {
+    hash = ((hash << 5) - hash + name.charCodeAt(i)) | 0;
+  }
+  return COLLEGE_COLORS[Math.abs(hash) % COLLEGE_COLORS.length];
+}
 
 if (typeof window !== "undefined") {
   import("chart.js").then(({ Chart, CategoryScale, LinearScale, BarElement, Tooltip, Legend }) => {
@@ -53,6 +67,12 @@ const PRESETS = [
   { label: "Precise", value: 150 },
 ] as const;
 
+const PM_PRESETS = [
+  { label: "Any", value: -1 },
+  { label: "Good", value: 0.5 },
+  { label: "Strong", value: 0.7 },
+] as const;
+
 export default function Page({
   params,
 }: {
@@ -63,14 +83,17 @@ export default function Page({
 
   const { query: initialQuery } = use(params);
   const initialSensitivity = parseFloat(searchParams.get("s") || "500");
+  const initialPm = parseFloat(searchParams.get("pm") || "-1");
 
   const [value, setValue] = useState(initialQuery.replace(/%20/g, " "));
 
   const [s, setS] = useState(initialSensitivity);
+  const [pm, setPm] = useState(initialPm);
 
   const [query, setQuery] = useState(initialQuery);
   const [searchSensitivity, setSearchSensitivity] =
     useState(initialSensitivity);
+  const [searchPm, setSearchPm] = useState(initialPm);
 
   const [results, setResults] = useState<any[]>([]);
   const [summary, setSummary] = useState<any>(null);
@@ -125,8 +148,9 @@ export default function Page({
   );
 
   const [buildingMsg, setBuildingMsg] = useState<string | null>(null);
+  const [similarTo, setSimilarTo] = useState<{ id: number; title: string } | null>(null);
 
-  const search = async (q: string, sens: number) => {
+  const search = async (q: string, sens: number, profMatch: number = -1) => {
     try {
       if (!q.trim()) return;
       setLoading(true);
@@ -135,7 +159,7 @@ export default function Page({
       const res = await fetch(`${API}/vector_search/search`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ q, k: sens, s: sens }),
+        body: JSON.stringify({ q, k: sens, s: sens, pm: profMatch }),
       });
 
       const data = await res.json();
@@ -174,18 +198,54 @@ export default function Page({
     }
   };
 
+  const searchSimilar = async (course: any) => {
+    setLoading(true);
+    setSimilarTo({ id: course.course_id, title: course.course_title || course.course_code });
+    setBuildingMsg(null);
+    try {
+      const res = await fetch(`${API}/vector_search/similar/${course.course_id}?s=${s}&pm=${pm}`);
+      const data = await res.json();
+      if (data.building) {
+        setBuildingMsg(data.message || "Search index is being built. Please try again in a few minutes.");
+      }
+      setResults(data.results || []);
+      setSummary(data.summary || null);
+      if (data.results?.length && data.summary?.colleges) {
+        const collegeMap = data.summary.colleges;
+        const newCoords = Object.entries(collegeMap)
+          .filter(([, c]: [string, any]) => c.latitude && c.longitude)
+          .map(([id, c]: [string, any]) => ({
+            lat: c.latitude,
+            lng: c.longitude,
+            label: `${c.name || ""} (${c.city || ""}, ${c.state || ""})`,
+            number_students: c.section_count || 0,
+            college_id: parseInt(id),
+          }));
+        setCoords(newCoords);
+      } else {
+        setCoords([]);
+      }
+    } catch (e) {
+      console.error(e);
+    }
+    setLoading(false);
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!value.trim()) return;
 
+    setSimilarTo(null);
     setQuery(value);
     setSearchSensitivity(s);
-    router.replace(`/market/search/${encodeURIComponent(value)}?s=${s}`);
+    setSearchPm(pm);
+    const pmParam = pm >= 0 ? `&pm=${pm}` : "";
+    router.replace(`/market/search/${encodeURIComponent(value)}?s=${s}${pmParam}`);
   };
 
   useEffect(() => {
-    search(query, searchSensitivity);
-  }, [query, searchSensitivity]);
+    search(query, searchSensitivity, searchPm);
+  }, [query, searchSensitivity, searchPm]);
 
   let chartData = null;
   if (summary && summary.colleges) {
@@ -208,16 +268,21 @@ export default function Page({
   const publisherChart =
     summary?.publisher_counts &&
     Object.keys(summary.publisher_counts).length > 0
-      ? {
-          labels: Object.keys(summary.publisher_counts),
-          datasets: [
-            {
-              label: "Textbooks",
-              data: Object.values(summary.publisher_counts),
-              backgroundColor: "rgba(30,30,30,0.8)",
-            },
-          ],
-        }
+      ? (() => {
+          const sorted = Object.entries(summary.publisher_counts).sort(
+            ([, a], [, b]) => (b as number) - (a as number)
+          );
+          return {
+            labels: sorted.map(([k]) => k),
+            datasets: [
+              {
+                label: "Textbooks",
+                data: sorted.map(([, v]) => v),
+                backgroundColor: "rgba(30,30,30,0.8)",
+              },
+            ],
+          };
+        })()
       : null;
 
   const [expandedDescs, setExpandedDescs] = useState<Set<number>>(new Set());
@@ -244,6 +309,7 @@ export default function Page({
     (sum: number, r: any) => sum + Math.max((r.sections || []).length, 1),
     0
   );
+  const totalTextbooks = dedupedTextbooks.length;
 
   function exportTextbooksCSV() {
     const header = [
@@ -275,16 +341,14 @@ export default function Page({
       "course_title",
       "department",
       "college",
-      "professor",
       "description",
-      "match_score",
+      "relevance_score",
     ];
     const rows = visibleResults.map((r) => [
       r.course_code || "",
       r.course_title || "",
       r.department?.name || "",
       r.college?.name || "",
-      r.professor?.name || "",
       r.description || "",
       (r.score * 100).toFixed(2) + "%",
     ]);
@@ -327,11 +391,11 @@ export default function Page({
 
   return (
     <div className="p-5 w-full flex flex-col items-center min-h-[calc(100vh-50px)]">
-      <div className="flex flex-col items-start gap-4 w-full">
+      <div className="flex flex-col items-center gap-4 w-full">
         {/* Search Form */}
         <form
           onSubmit={handleSubmit}
-          className="flex flex-row items-end gap-4 bg-white p-4 rounded-2xl shadow-sm mb-2 w-full max-w-4xl"
+          className="flex flex-row items-end gap-4 bg-white p-4 rounded-2xl shadow-sm mb-2 w-full max-w-[1400px]"
         >
           <Input
             type="text"
@@ -340,44 +404,92 @@ export default function Page({
             placeholder="e.g., Introduction to Psychology, Risk Analysis, Human Behavior"
             className="min-w-[300px] flex-1"
           />
-          <div className="flex items-center gap-2">
+          <div className="flex flex-col gap-1">
             <span className="text-xs font-medium text-muted-foreground whitespace-nowrap">
               Sensitivity
             </span>
-            {PRESETS.map((p) => (
-              <Button
-                key={p.label}
-                type="button"
-                variant={s === p.value ? "default" : "outline"}
-                size="sm"
-                onClick={() => setS(p.value)}
-              >
-                {p.label}
-              </Button>
-            ))}
+            <div className="flex items-center gap-2">
+              {PRESETS.map((p) => (
+                <Button
+                  key={p.label}
+                  type="button"
+                  variant={s === p.value ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setS(p.value)}
+                >
+                  {p.label}
+                </Button>
+              ))}
+            </div>
+          </div>
+          <div className="w-px self-stretch bg-border mx-1" />
+          <div className="flex flex-col gap-1">
+            <span className="text-xs font-medium text-muted-foreground whitespace-nowrap">
+              Faculty Prediction
+            </span>
+            <div className="flex items-center gap-2">
+              {PM_PRESETS.map((p) => (
+                <Button
+                  key={p.label}
+                  type="button"
+                  variant={pm === p.value ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setPm(p.value)}
+                >
+                  {p.label}
+                </Button>
+              ))}
+            </div>
           </div>
           <Button type="submit" className="min-w-[100px]">
             Search
           </Button>
         </form>
 
-        {/* Summary Bar */}
-        {summary && (
-          <div className="flex items-center gap-4 text-sm px-1">
-            <span>
-              <strong>{visibleResults.length}</strong>{" "}
-              {visibleResults.length < totalCourses
-                ? `of ${totalCourses} `
-                : ""}
-              matching courses ({totalSections} sections) across{" "}
-              <strong>{totalColleges}</strong> colleges
-            </span>
+        {/* Similar-to banner */}
+        {similarTo && (
+          <div className="flex items-center gap-2 text-sm text-muted-foreground bg-muted px-3 py-1.5 rounded-md w-full max-w-[1400px]">
+            <span>Showing courses similar to: <strong>{similarTo.title}</strong></span>
+            <button
+              type="button"
+              onClick={() => { setSimilarTo(null); search(value, s, pm); }}
+              className="ml-auto hover:text-foreground"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
           </div>
         )}
 
-        <div className="flex flex-col w-full">
+        {/* Summary Cards */}
+        {summary && (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 w-full max-w-[1400px]">
+            {[
+              { icon: GraduationCap, label: "Colleges", value: totalColleges },
+              { icon: BookOpen, label: "Courses", value: totalCourses },
+              { icon: Layers, label: "Sections", value: totalSections },
+              { icon: Library, label: "Textbooks", value: totalTextbooks },
+            ].map((stat) => (
+              <div
+                key={stat.label}
+                className="flex items-center gap-3 rounded-lg border bg-card p-3"
+              >
+                <div className="rounded-md bg-primary/10 p-2">
+                  <stat.icon className="h-4 w-4 text-primary" />
+                </div>
+                <div>
+                  <p className="text-xl font-semibold tabular-nums leading-tight">
+                    {stat.value.toLocaleString()}
+                  </p>
+                  <p className="text-xs text-muted-foreground">{stat.label}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <div className="flex flex-col w-full max-w-[1400px]">
           {summary && (
-            <div className="w-full mt-2 mb-4 rounded-xl bg-white">
+            <div className="w-full mt-2 mb-4 rounded-xl bg-card">
               <div className="mt-4">
                 <Map coords={coords} />
               </div>
@@ -511,10 +623,10 @@ export default function Page({
                     <TableRow key={tb.isbn_13 || tb.asin || tb.title}>
                       <TableCell className="whitespace-normal break-words">
                         <a
-                          href={tb.url}
+                          href={tb.url || `https://www.google.com/search?q=${encodeURIComponent(tb.isbn_13 || tb.title)}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-blue-600 underline"
+                          className="hover:text-primary hover:underline"
                         >
                           {tb.title}
                         </a>
@@ -621,20 +733,20 @@ export default function Page({
                   <Table className="table-fixed w-full">
                     <colgroup>
                       <col className="w-[20%]" />
-                      <col className="w-[15%]" />
-                      <col className="w-[12%]" />
-                      <col className="w-[21%]" />
+                      <col className="w-[14%]" />
                       <col className="w-[22%]" />
-                      <col className="w-[10%]" />
+                      <col className="w-[12%]" />
+                      <col className="w-[20%]" />
+                      <col className="w-[12%]" />
                     </colgroup>
                     <TableHeader>
                       <TableRow>
                         <TableHead>Course</TableHead>
                         <TableHead>College</TableHead>
-                        <TableHead>Professor</TableHead>
                         <TableHead>Description</TableHead>
+                        <TableHead>Faculty</TableHead>
                         <TableHead>Textbooks</TableHead>
-                        <TableHead>Match Score</TableHead>
+                        <TableHead>Match</TableHead>
                       </TableRow>
                     </TableHeader>
 
@@ -646,6 +758,11 @@ export default function Page({
                         const hasTbs = r.textbooks && r.textbooks.length > 0;
                         const sections = r.sections || [];
                         const hasSections = sections.length > 0;
+                        const profMap: Record<number, any> = {};
+                        sections.forEach((sec: any) => {
+                          if (sec.professor) profMap[sec.professor.professor_id] = sec.professor;
+                        });
+                        const uniqueProfs = Object.values(profMap);
 
                         return (
                         <React.Fragment key={r.course_id}>
@@ -655,7 +772,7 @@ export default function Page({
                             window.open(`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/courses/${r.course_id}`, "_blank")
                           }
                           onContextMenu={(e) => {
-                            const _props = "hover:bg-neutral-100 p-1";
+                            const _props = "hover:bg-accent/50 p-1";
                             spawnContextMenu(e, {
                               items: [
                                 {
@@ -664,7 +781,7 @@ export default function Page({
                                       className={`${_props} rounded-sm flex items-center gap-2 whitespace-nowrap`}
                                     >
                                       <svg
-                                        className="w-4 h-4 text-gray-800 dark:text-white"
+                                        className="w-4 h-4 text-foreground"
                                         aria-hidden="true"
                                         xmlns="http://www.w3.org/2000/svg"
                                         width="24"
@@ -682,10 +799,7 @@ export default function Page({
                                       Search Similar Courses
                                     </div>
                                   ),
-                                  onSelect: () => [
-                                    console.log(r.description),
-                                    search(r.description, s),
-                                  ],
+                                  onSelect: () => searchSimilar(r),
                                 },
                               ],
                             });
@@ -717,21 +831,6 @@ export default function Page({
                             )}
                           </TableCell>
 
-                          <TableCell className="whitespace-normal break-words align-top text-muted-foreground">
-                            {r.professor ? (
-                              <Link
-                                target="_blank"
-                                href={`/professors/${r.professor.professor_id}`}
-                                className="hover:underline text-foreground"
-                                onClick={(e) => e.stopPropagation()}
-                              >
-                                {r.professor.name}
-                              </Link>
-                            ) : (
-                              "—"
-                            )}
-                          </TableCell>
-
                           <TableCell
                             onClick={(e) => e.stopPropagation()}
                             className="whitespace-normal break-words align-top"
@@ -746,7 +845,7 @@ export default function Page({
                                 {descLong && (
                                   <button
                                     type="button"
-                                    className="text-xs text-primary hover:underline ml-1 inline"
+                                    className="text-xs hover:text-primary hover:underline ml-1 inline"
                                     onClick={(e) => {
                                       e.stopPropagation();
                                       setExpandedDescs((prev) => {
@@ -765,6 +864,53 @@ export default function Page({
                             ) : (
                               "—"
                             )}
+                          </TableCell>
+
+                          <TableCell
+                            onClick={(e) => e.stopPropagation()}
+                            className="whitespace-normal break-words align-top"
+                          >
+                            {(() => {
+                              const withProf = sections.filter((sec: any) => sec.professor).length;
+                              const total = sections.length;
+                              const ratio = total > 0 ? withProf / total : 0;
+                              const color = ratio === 0
+                                ? "text-muted-foreground"
+                                : ratio >= 1
+                                  ? "text-emerald-600"
+                                  : ratio >= 0.5
+                                    ? "text-amber-500"
+                                    : "text-muted-foreground";
+
+                              if (uniqueProfs.length === 0) {
+                                return <span className="text-muted-foreground">—</span>;
+                              }
+
+                              return (
+                                <div className="text-sm space-y-1">
+                                  <div>
+                                    <Link
+                                      href={`/professors/${uniqueProfs[0].professor_id}`}
+                                      target="_blank"
+                                      className="hover:underline hover:text-primary"
+                                      onClick={(e) => e.stopPropagation()}
+                                    >
+                                      {uniqueProfs[0].name}
+                                    </Link>
+                                    {uniqueProfs.length > 1 && (
+                                      <span className="text-xs text-muted-foreground ml-1">
+                                        +{uniqueProfs.length - 1}
+                                      </span>
+                                    )}
+                                  </div>
+                                  {total > 0 && (
+                                    <span className={`text-[10px] font-medium ${color}`}>
+                                      {withProf}/{total} sections
+                                    </span>
+                                  )}
+                                </div>
+                              );
+                            })()}
                           </TableCell>
 
                           <TableCell
@@ -793,7 +939,7 @@ export default function Page({
                                 {r.textbooks.length > 1 && (
                                   <button
                                     type="button"
-                                    className="text-xs text-primary hover:underline"
+                                    className="text-xs hover:text-primary hover:underline"
                                     onClick={(e) => {
                                       e.stopPropagation();
                                       setExpandedTbs((prev) => {
@@ -817,9 +963,7 @@ export default function Page({
                           </TableCell>
 
                           <TableCell className="align-top">
-                            <span className="text-xs p-1 px-2 bg-neutral-300 rounded-lg whitespace-nowrap">
-                              {(r.score * 100).toFixed(2)}%
-                            </span>
+                            <MatchScoreBadge score={r.score} />
                           </TableCell>
                         </TableRow>
 
@@ -833,22 +977,20 @@ export default function Page({
                                 ? `${sec.semester} ${sec.term_year}`
                                 : sec.semester || sec.term_year || ""}
                             </TableCell>
-                            <TableCell className="py-1 align-top text-xs">
+                            <TableCell className="py-1 align-top text-xs text-muted-foreground">
+                              {sec.instruction_mode || ""}
+                            </TableCell>
+                            <TableCell className="py-1 align-top text-xs text-muted-foreground">
                               {sec.professor ? (
                                 <Link
                                   href={`/professors/${sec.professor.professor_id}`}
                                   target="_blank"
-                                  className="hover:underline text-muted-foreground"
+                                  className="hover:underline hover:text-primary"
                                   onClick={(e) => e.stopPropagation()}
                                 >
                                   {sec.professor.name}
                                 </Link>
-                              ) : (
-                                <span className="text-muted-foreground">—</span>
-                              )}
-                            </TableCell>
-                            <TableCell className="py-1 align-top text-xs text-muted-foreground">
-                              {sec.instruction_mode || ""}
+                              ) : ""}
                             </TableCell>
                             <TableCell className="py-1 align-top text-xs text-muted-foreground">
                               {sec.enrollment != null
