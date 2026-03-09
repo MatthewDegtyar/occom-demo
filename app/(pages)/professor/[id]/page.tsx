@@ -100,7 +100,7 @@ export default function ProfessorPage({
 
   if (!professor) {
     return (
-      <p className="p-6 text-center text-red-500 font-semibold">
+      <p className="p-6 text-center text-destructive font-semibold">
         Professor not found.
       </p>
     );
@@ -162,7 +162,7 @@ export default function ProfessorPage({
                   <a
                     key={i}
                     href={`mailto:${e}`}
-                    className="text-blue-600 underline mr-2"
+                    className="hover:text-primary hover:underline mr-2"
                   >
                     {e}
                   </a>

@@ -85,24 +85,24 @@ function InstructorContent() {
 
       <div className="overflow-x-auto">
         <h2 className="text-xl font-semibold mb-2">Instructor Info</h2>
-        <table className="min-w-full border-collapse border border-gray-300 bg-neutral-100 rounded-lg shadow-sm">
-          <thead className="bg-gray-100">
+        <table className="min-w-full border-collapse border bg-muted/50 rounded-lg shadow-sm">
+          <thead className="bg-muted/50">
             <tr>
-              <th className="border border-gray-300 px-4 py-2 text-left w-1/3">
+              <th className="border px-4 py-2 text-left w-1/3">
                 Field
               </th>
-              <th className="border border-gray-300 px-4 py-2 text-left">
+              <th className="border px-4 py-2 text-left">
                 Value
               </th>
             </tr>
           </thead>
           <tbody>
             {entries.map(([key, value]) => (
-              <tr key={key} className="hover:bg-gray-50 align-top">
-                <td className="border border-gray-300 px-4 py-2 font-medium capitalize">
+              <tr key={key} className="hover:bg-muted/50 align-top">
+                <td className="border px-4 py-2 font-medium capitalize">
                   {key.replace(/_/g, " ")}
                 </td>
-                <td className="border border-gray-300 px-4 py-2 break-words whitespace-pre-wrap text-sm">
+                <td className="border px-4 py-2 break-words whitespace-pre-wrap text-sm">
                   {value === "" ? "-" : String(value)}
                 </td>
               </tr>
@@ -118,14 +118,14 @@ function InstructorContent() {
           {cvSections.map((section, idx) => (
             <div
               key={idx}
-              className="border rounded-lg p-4 bg-gray-50 shadow-sm"
+              className="border rounded-lg p-4 bg-muted/50 shadow-sm"
             >
               <h3 className="text-lg font-bold mb-3">{section.heading}</h3>
               <ul className="space-y-3">
                 {section.items.map((item: any, i: number) => (
-                  <li key={i} className="border-b border-gray-200 pb-3">
+                  <li key={i} className="border-b pb-3">
                     <p className="text-sm font-medium mb-1">{item.text}</p>
-                    <div className="text-xs text-gray-600 space-y-1">
+                    <div className="text-xs text-muted-foreground space-y-1">
                       {item.year && <p>Year: {item.year}</p>}
                       {item.associated_data?.institution && (
                         <p>Institution: {item.associated_data.institution}</p>

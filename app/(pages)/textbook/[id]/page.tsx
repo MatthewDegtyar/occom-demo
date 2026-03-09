@@ -11,6 +11,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
 import { ExternalLink } from "lucide-react";
+import { Breadcrumbs } from "@/components/breadcrumbs";
 
 type Textbook = {
   title: string;
@@ -120,7 +121,7 @@ export default function TextbookPage({
 
   if (!textbook) {
     return (
-      <p className="p-6 text-center text-red-500 font-semibold">
+      <p className="p-6 text-center text-destructive font-semibold">
         Textbook not found.
       </p>
     );
@@ -130,6 +131,10 @@ export default function TextbookPage({
 
   return (
     <div className="max-w-3xl mx-auto p-8 space-y-8">
+      <Breadcrumbs items={[
+        { label: "Textbooks" },
+        { label: textbook.title },
+      ]} />
       <Card>
         <CardHeader>
           <CardTitle>{textbook.title}</CardTitle>

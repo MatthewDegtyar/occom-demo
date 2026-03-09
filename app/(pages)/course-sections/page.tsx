@@ -105,7 +105,7 @@ function CourseSectionsContent() {
                   <TableCell className="font-mono text-sm">{s.section_code || s.course_code || "—"}</TableCell>
                   <TableCell>
                     {s.course ? (
-                      <Link href={`/courses/${s.course.course_id}`} className="text-primary hover:underline">
+                      <Link href={`/courses/${s.course.course_id}`} className="hover:text-primary hover:underline">
                         {s.course.course_title}
                       </Link>
                     ) : `Course #${s.course_id}`}
@@ -115,7 +115,7 @@ function CourseSectionsContent() {
                   <TableCell>{s.enrollment ?? "—"}</TableCell>
                   <TableCell>
                     {s.professor ? (
-                      <Link href={`/professors/${s.professor_id}`} className="text-primary hover:underline">
+                      <Link href={`/professors/${s.professor_id}`} className="hover:text-primary hover:underline">
                         {s.professor.name}
                       </Link>
                     ) : "—"}

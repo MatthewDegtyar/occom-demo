@@ -68,9 +68,10 @@ const PRESETS = [
 ] as const;
 
 const PM_PRESETS = [
-  { label: "Any", value: -1 },
-  { label: "Good", value: 0.5 },
-  { label: "Strong", value: 0.7 },
+  { label: "Off", value: -1 },
+  { label: "Possible+", value: 0 },
+  { label: "Strong+", value: 0.55 },
+  { label: "Verified", value: 1.0 },
 ] as const;
 
 export default function Page({
@@ -425,7 +426,7 @@ export default function Page({
           <div className="w-px self-stretch bg-border mx-1" />
           <div className="flex flex-col gap-1">
             <span className="text-xs font-medium text-muted-foreground whitespace-nowrap">
-              Faculty Prediction
+              Faculty Match
             </span>
             <div className="flex items-center gap-2">
               {PM_PRESETS.map((p) => (

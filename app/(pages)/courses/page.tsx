@@ -129,7 +129,7 @@ function CoursesContent() {
                 <TableRow key={c.course_id}>
                   <TableCell className="font-mono text-sm">{c.course_code}</TableCell>
                   <TableCell>
-                    <Link href={`/courses/${c.course_id}`} className="text-primary hover:underline font-medium">
+                    <Link href={`/courses/${c.course_id}`} className="font-medium hover:hover:text-primary hover:underline">
                       {c.course_title}
                     </Link>
                   </TableCell>
@@ -137,14 +137,14 @@ function CoursesContent() {
                   <TableCell>{c.credit_hours ?? "—"}</TableCell>
                   <TableCell>
                     {c.department ? (
-                      <Link href={`/departments/${c.department.department_id}`} target="_blank" className="text-primary hover:underline">
+                      <Link href={`/departments/${c.department.department_id}`} target="_blank" className="hover:text-primary hover:underline">
                         {c.department.name}
                       </Link>
                     ) : "—"}
                   </TableCell>
                   <TableCell>
                     {c.school ? (
-                      <Link href={`/schools/${c.school.school_id}`} target="_blank" className="text-primary hover:underline">
+                      <Link href={`/schools/${c.school.school_id}`} target="_blank" className="hover:text-primary hover:underline">
                         {c.school.name}
                       </Link>
                     ) : "—"}

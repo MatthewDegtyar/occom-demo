@@ -7,10 +7,10 @@ export function MatchScoreBadge({ score }: { score: number | null }) {
 
   const pct = Math.round(score * 100);
   if (score >= 0.82) {
-    return <Badge className="bg-green-600 text-white">{pct}%</Badge>;
+    return <Badge variant="score-high">{pct}%</Badge>;
   }
   if (score >= 0.55) {
-    return <Badge className="bg-yellow-500 text-black">{pct}%</Badge>;
+    return <Badge variant="score-medium">{pct}%</Badge>;
   }
-  return <Badge className="bg-red-500 text-white">{pct}%</Badge>;
+  return <Badge variant="score-low">{pct}%</Badge>;
 }

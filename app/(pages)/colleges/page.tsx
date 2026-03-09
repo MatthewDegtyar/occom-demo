@@ -112,7 +112,7 @@ function CollegesContent() {
   return (
     <div className="p-6 space-y-4 max-w-7xl mx-auto">
       <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-semibold">Colleges</h1>
+        <h1 className="text-3xl font-semibold">Universities</h1>
         {data.length > 0 && (
           <div className="flex items-center gap-3">
             <span className="text-sm text-muted-foreground">
@@ -230,7 +230,7 @@ function CollegesContent() {
               {data.map((c) => (
                 <TableRow key={c.college_id}>
                   <TableCell>
-                    <Link href={`/colleges/${c.college_id}`} className="text-primary hover:underline font-medium">
+                    <Link href={`/colleges/${c.college_id}`} className="font-medium hover:hover:text-primary hover:underline">
                       {c.name}
                     </Link>
                   </TableCell>
@@ -238,7 +238,7 @@ function CollegesContent() {
                   <TableCell className="text-muted-foreground">{c.state || "—"}</TableCell>
                   <TableCell className="text-sm">
                     {c.website ? (
-                      <a href={c.website} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+                      <a href={c.website} target="_blank" rel="noopener noreferrer" className="hover:text-primary hover:underline">
                         {c.website}
                       </a>
                     ) : "—"}

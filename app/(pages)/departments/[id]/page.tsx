@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { API_BASE_URL as API } from "@/lib/config";
+import { Breadcrumbs } from "@/components/breadcrumbs";
 import {
   Card,
   CardHeader,
@@ -13,6 +14,7 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -47,30 +49,72 @@ type Course = {
   credit_hours?: number;
 };
 
+const PAGE_SIZE = 50;
+
 export default function Page() {
   const { id } = useParams<{ id: string }>();
   const [dept, setDept] = useState<Department | null>(null);
   const [professors, setProfessors] = useState<Professor[]>([]);
   const [courses, setCourses] = useState<Course[]>([]);
   const [loading, setLoading] = useState(true);
+  const [profsHasMore, setProfsHasMore] = useState(false);
+  const [profsLoading, setProfsLoading] = useState(false);
+  const [coursesHasMore, setCoursesHasMore] = useState(false);
+  const [coursesLoading, setCoursesLoading] = useState(false);
 
   useEffect(() => {
     async function fetchData() {
       try {
         const [deptRes, profRes, courseRes] = await Promise.all([
           fetch(`${API}/departments/${id}`),
-          fetch(`${API}/professors?department_id=${id}&limit=100`),
-          fetch(`${API}/courses?department_id=${id}&limit=100`),
+          fetch(`${API}/professors?department_id=${id}&limit=${PAGE_SIZE}&offset=0`),
+          fetch(`${API}/courses?department_id=${id}&limit=${PAGE_SIZE}&offset=0`),
         ]);
         if (deptRes.ok) setDept(await deptRes.json());
-        if (profRes.ok) setProfessors(await profRes.json());
-        if (courseRes.ok) setCourses(await courseRes.json());
+        if (profRes.ok) {
+          const data = await profRes.json();
+          setProfessors(data);
+          setProfsHasMore(data.length === PAGE_SIZE);
+        }
+        if (courseRes.ok) {
+          const data = await courseRes.json();
+          setCourses(data);
+          setCoursesHasMore(data.length === PAGE_SIZE);
+        }
       } finally {
         setLoading(false);
       }
     }
     fetchData();
   }, [id]);
+
+  async function loadMoreProfs() {
+    setProfsLoading(true);
+    try {
+      const res = await fetch(`${API}/professors?department_id=${id}&limit=${PAGE_SIZE}&offset=${professors.length}`);
+      if (res.ok) {
+        const data: Professor[] = await res.json();
+        setProfessors((prev) => [...prev, ...data]);
+        setProfsHasMore(data.length === PAGE_SIZE);
+      }
+    } finally {
+      setProfsLoading(false);
+    }
+  }
+
+  async function loadMoreCourses() {
+    setCoursesLoading(true);
+    try {
+      const res = await fetch(`${API}/courses?department_id=${id}&limit=${PAGE_SIZE}&offset=${courses.length}`);
+      if (res.ok) {
+        const data: Course[] = await res.json();
+        setCourses((prev) => [...prev, ...data]);
+        setCoursesHasMore(data.length === PAGE_SIZE);
+      }
+    } finally {
+      setCoursesLoading(false);
+    }
+  }
 
   if (loading) {
     return (
@@ -85,18 +129,30 @@ export default function Page() {
     return <div className="mx-auto max-w-4xl p-6"><p className="text-destructive">Department not found</p></div>;
   }
 
+  const breadcrumbItems = [
+    { label: "Colleges", href: "/colleges" },
+    ...(dept.college
+      ? [{ label: dept.college.name, href: `/colleges/${dept.college.college_id}` }]
+      : []),
+    ...(dept.school
+      ? [{ label: dept.school.name, href: `/schools/${dept.school.school_id}` }]
+      : []),
+    { label: dept.name },
+  ];
+
   return (
     <div className="mx-auto max-w-4xl p-6 space-y-6 min-h-[calc(100vh-50px)]">
+      <Breadcrumbs items={breadcrumbItems} />
       <Card>
         <CardHeader>
           <Badge variant="outline" className="w-fit font-mono">{dept.code}</Badge>
           <CardTitle>{dept.name}</CardTitle>
           <CardDescription>
             {dept.college && (
-              <span>College: <Link href={`/colleges/${dept.college.college_id}`} className="text-primary hover:underline">{dept.college.name}</Link></span>
+              <span>College: <Link href={`/colleges/${dept.college.college_id}`} className="hover:text-primary hover:underline">{dept.college.name}</Link></span>
             )}
             {dept.school && (
-              <span> | School: <Link href={`/schools/${dept.school.school_id}`} className="text-primary hover:underline">{dept.school.name}</Link></span>
+              <span> | School: <Link href={`/schools/${dept.school.school_id}`} className="hover:text-primary hover:underline">{dept.school.name}</Link></span>
             )}
           </CardDescription>
         </CardHeader>
@@ -104,7 +160,7 @@ export default function Page() {
           {dept.contact_email && <p>Email: {dept.contact_email}</p>}
           {dept.contact_phone && <p>Phone: {dept.contact_phone}</p>}
           {dept.website && (
-            <a href={dept.website} target="_blank" className="text-primary hover:underline">
+            <a href={dept.website} target="_blank" className="hover:text-primary hover:underline">
               Website
             </a>
           )}
@@ -114,7 +170,7 @@ export default function Page() {
       {professors.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg">Professors ({professors.length})</CardTitle>
+            <CardTitle className="text-lg">Professors ({professors.length}{profsHasMore ? "+" : ""})</CardTitle>
           </CardHeader>
           <CardContent>
             <Table>
@@ -129,7 +185,7 @@ export default function Page() {
                 {professors.map((p) => (
                   <TableRow key={p.professor_id}>
                     <TableCell>
-                      <Link href={`/professors/${p.professor_id}`} className="text-primary hover:underline font-medium">
+                      <Link href={`/professors/${p.professor_id}`} className="font-medium hover:text-primary hover:underline">
                         {p.name}
                       </Link>
                     </TableCell>
@@ -141,6 +197,13 @@ export default function Page() {
                 ))}
               </TableBody>
             </Table>
+            {profsHasMore && (
+              <div className="flex justify-center pt-4">
+                <Button variant="outline" size="sm" disabled={profsLoading} onClick={loadMoreProfs}>
+                  {profsLoading ? "Loading..." : "Load More"}
+                </Button>
+              </div>
+            )}
           </CardContent>
         </Card>
       )}
@@ -148,7 +211,7 @@ export default function Page() {
       {courses.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg">Courses ({courses.length})</CardTitle>
+            <CardTitle className="text-lg">Courses ({courses.length}{coursesHasMore ? "+" : ""})</CardTitle>
           </CardHeader>
           <CardContent>
             <Table>
@@ -164,7 +227,7 @@ export default function Page() {
                   <TableRow key={c.course_id}>
                     <TableCell className="font-mono text-sm">{c.course_code}</TableCell>
                     <TableCell>
-                      <Link href={`/courses/${c.course_id}`} className="text-primary hover:underline font-medium">
+                      <Link href={`/courses/${c.course_id}`} className="font-medium hover:text-primary hover:underline">
                         {c.course_title}
                       </Link>
                     </TableCell>
@@ -173,6 +236,13 @@ export default function Page() {
                 ))}
               </TableBody>
             </Table>
+            {coursesHasMore && (
+              <div className="flex justify-center pt-4">
+                <Button variant="outline" size="sm" disabled={coursesLoading} onClick={loadMoreCourses}>
+                  {coursesLoading ? "Loading..." : "Load More"}
+                </Button>
+              </div>
+            )}
           </CardContent>
         </Card>
       )}

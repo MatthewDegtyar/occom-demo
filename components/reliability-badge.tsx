@@ -10,17 +10,22 @@ function scoreToGrade(score: number): string {
   return "F";
 }
 
+const gradeVariants: Record<string, "grade-a" | "grade-b" | "grade-c" | "grade-d" | "grade-f"> = {
+  A: "grade-a",
+  B: "grade-b",
+  C: "grade-c",
+  D: "grade-d",
+  F: "grade-f",
+};
+
 export function ReliabilityBadge({ score }: { score: number | null }) {
-  if (score == null) return <Badge variant="outline">—</Badge>;
+  if (score == null) return <Badge variant="outline">&mdash;</Badge>;
 
   const grade = scoreToGrade(score);
-  const colors: Record<string, string> = {
-    A: "bg-green-600 text-white",
-    B: "bg-blue-500 text-white",
-    C: "bg-yellow-500 text-black",
-    D: "bg-orange-500 text-white",
-    F: "bg-red-500 text-white",
-  };
+  return <Badge variant={gradeVariants[grade]}>{grade}</Badge>;
+}
 
-  return <Badge className={colors[grade]}>{grade}</Badge>;
+export function GradeBadge({ grade }: { grade: string }) {
+  const variant = gradeVariants[grade] ?? "outline";
+  return <Badge variant={variant}>{grade}</Badge>;
 }

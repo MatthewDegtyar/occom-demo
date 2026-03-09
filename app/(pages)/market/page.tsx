@@ -13,9 +13,11 @@ export default function Page() {
         description="Discover textbook markets by searching course topics"
         placeholder="e.g., Introduction to Psychology, Risk Analysis, Human Behavior"
         buttonLabel="Search Courses"
-        onSubmit={(query, sensitivity) => {
+        showFacultyFilter
+        onSubmit={(query, sensitivity, pm) => {
+          const pmParam = pm != null && pm >= 0 ? `&pm=${pm}` : "";
           router.push(
-            `/market/search/${encodeURIComponent(query)}?s=${sensitivity}`
+            `/market/search/${encodeURIComponent(query)}?s=${sensitivity}${pmParam}`
           );
         }}
       />

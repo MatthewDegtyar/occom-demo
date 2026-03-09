@@ -13,6 +13,7 @@ import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ExternalLink } from "lucide-react";
+import { Breadcrumbs } from "@/components/breadcrumbs";
 
 export type CourseSection = {
   section_id: number;
@@ -69,13 +70,18 @@ export default function CourseSectionPage({
 
   if (!section)
     return (
-      <p className="p-6 text-center text-red-500 font-semibold">
+      <p className="p-6 text-center text-destructive font-semibold">
         Course section not found.
       </p>
     );
 
   return (
     <div className="max-w-3xl mx-auto p-8 space-y-8">
+      <Breadcrumbs items={[
+        { label: "Courses", href: "/courses" },
+        ...(section.course ? [{ label: section.course.course_title, href: `/courses/${section.course_id}` }] : []),
+        { label: `Section ${section.section_code || section.section_id}` },
+      ]} />
       <Card className="shadow-lg">
         <CardHeader>
           <CardTitle>
@@ -88,12 +94,12 @@ export default function CourseSectionPage({
           </CardTitle>
 
           <CardDescription>
-            <Link href={`/courses/${section.course_id}`} className="text-primary hover:underline">
+            <Link href={`/courses/${section.course_id}`} className="hover:text-primary hover:underline">
               {section.course?.course_title || `Course #${section.course_id}`}
             </Link>
             {" — "}{section.semester} {section.term_year}
             {section.professor && (
-              <> | Professor: <Link href={`/professors/${section.professor.professor_id}`} className="text-primary hover:underline">
+              <> | Professor: <Link href={`/professors/${section.professor.professor_id}`} className="hover:text-primary hover:underline">
                 {section.professor.name}
               </Link></>
             )}

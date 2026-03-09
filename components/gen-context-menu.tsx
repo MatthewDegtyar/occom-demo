@@ -1,6 +1,7 @@
-import * as DropdownMenu from "@radix-ui/react-dropdown-menu"
+"use client"
+
 import { createRoot } from "react-dom/client"
-import React from "react"
+import React, { useRef, useEffect } from "react"
 
 const EDGE_PADDING = 20
 
@@ -21,6 +22,57 @@ export type SpawnContextMenuOptions = {
   }[]
 }
 
+function ContextMenuContent({
+  items,
+  x,
+  y,
+  onClose,
+}: {
+  items: SpawnContextMenuOptions["items"]
+  x: number
+  y: number
+  onClose: () => void
+}) {
+  const ref = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const handler = (e: PointerEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) {
+        onClose()
+      }
+    }
+    // Delay so the originating right-click event doesn't immediately trigger dismissal
+    const id = setTimeout(() => document.addEventListener("pointerdown", handler, true), 0)
+    return () => {
+      clearTimeout(id)
+      document.removeEventListener("pointerdown", handler, true)
+    }
+  }, [onClose])
+
+  return (
+    <div
+      ref={ref}
+      style={{ position: "fixed", top: y, left: x, zIndex: 9999 }}
+      className="min-w-[180px] rounded-md border bg-popover shadow-lg p-1"
+    >
+      {items.map((item, i) => (
+        <div
+          key={i}
+          onClick={() => {
+            if (!item.disabled) {
+              item.onSelect?.()
+              onClose()
+            }
+          }}
+          className={`cursor-pointer text-sm rounded px-1 hover:bg-accent ${item.disabled ? "opacity-50 cursor-not-allowed" : ""} ${item.className || ""}`}
+        >
+          {item.element}
+        </div>
+      ))}
+    </div>
+  )
+}
+
 export function spawnContextMenu(
   e: React.MouseEvent,
   options: SpawnContextMenuOptions
@@ -39,38 +91,11 @@ export function spawnContextMenu(
   }
 
   root.render(
-    <DropdownMenu.Root open onOpenChange={(open) => !open && cleanup()}>
-      <DropdownMenu.Portal>
-        <DropdownMenu.Content
-          style={{
-            position: "fixed",
-            top: y,
-            left: x,
-            zIndex: 9999,
-          }}
-          className="min-w-[180px] rounded-md border bg-white shadow-lg p-2"
-          sideOffset={0}
-        >
-          {options.items.map((item, i) => (
-            <DropdownMenu.Item
-              key={i}
-              disabled={item.disabled}
-              onSelect={() => {
-                item.onSelect?.()
-                cleanup()
-              }}
-              className={`
-                text-sm rounded cursor-pointer
-                focus:outline-none
-                data-disabled:opacity-50
-                ${item.className || ""}
-              `}
-            >
-              {item.element}
-            </DropdownMenu.Item>
-          ))}
-        </DropdownMenu.Content>
-      </DropdownMenu.Portal>
-    </DropdownMenu.Root>
+    <ContextMenuContent
+      items={options.items}
+      x={x}
+      y={y}
+      onClose={cleanup}
+    />
   )
 }

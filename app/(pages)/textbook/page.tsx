@@ -73,7 +73,7 @@ function Content() {
           {!data && (
             <tr className="border">
               <td className="p-2 font-medium">Result</td>
-              <td className="p-2 text-red-600">Not found</td>
+              <td className="p-2 text-destructive">Not found</td>
             </tr>
           )}
 
@@ -98,7 +98,7 @@ function Content() {
                 <td className="p-2">
                   {data.amazon_link ? (
                     <a
-                      className="text-blue-600 underline"
+                      className="hover:text-primary hover:underline"
                       href={data.amazon_link}
                       target="_blank"
                       rel="noopener noreferrer"

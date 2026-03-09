@@ -129,28 +129,28 @@ function ProfessorsContent() {
               {data.map((p) => (
                 <TableRow key={p.professor_id}>
                   <TableCell>
-                    <Link href={`/professors/${p.professor_id}`} className="text-primary hover:underline font-medium">
+                    <Link href={`/professors/${p.professor_id}`} className="font-medium hover:hover:text-primary hover:underline">
                       {p.name}
                     </Link>
                   </TableCell>
                   <TableCell className="text-muted-foreground">{p.title || "—"}</TableCell>
                   <TableCell>
                     {p.department ? (
-                      <Link href={`/departments/${p.department.department_id}`} target="_blank" className="text-primary hover:underline">
+                      <Link href={`/departments/${p.department.department_id}`} target="_blank" className="hover:text-primary hover:underline">
                         {p.department.name}
                       </Link>
                     ) : "—"}
                   </TableCell>
                   <TableCell>
                     {p.school ? (
-                      <Link href={`/schools/${p.school.school_id}`} target="_blank" className="text-primary hover:underline">
+                      <Link href={`/schools/${p.school.school_id}`} target="_blank" className="hover:text-primary hover:underline">
                         {p.school.name}
                       </Link>
                     ) : "—"}
                   </TableCell>
                   <TableCell>
                     {p.college ? (
-                      <Link href={`/colleges/${p.college.college_id}`} target="_blank" className="text-primary hover:underline">
+                      <Link href={`/colleges/${p.college.college_id}`} target="_blank" className="hover:text-primary hover:underline">
                         {p.college.name}
                       </Link>
                     ) : "—"}

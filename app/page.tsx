@@ -77,7 +77,7 @@ export default function Page() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-linear-to-t from-neutral-100 to-white px-4 pt-16">
+    <div className="min-h-screen flex flex-col items-center justify-center bg-background px-4 pt-16">
       <div className="text-center mb-10">
         <h1 className="text-4xl font-bold tracking-tight">OCCOM</h1>
         <p className="text-muted-foreground mt-2 text-lg">
@@ -183,21 +183,21 @@ export default function Page() {
       {stats && (
         <div className="mt-10 flex items-center gap-6 text-sm text-muted-foreground">
           <span>
-            <strong className="text-foreground">
+            <strong className="text-foreground tabular-nums">
               {stats.colleges.toLocaleString()}
             </strong>{" "}
             colleges
           </span>
           <Separator orientation="vertical" className="h-4" />
           <span>
-            <strong className="text-foreground">
+            <strong className="text-foreground tabular-nums">
               {stats.courses.toLocaleString()}
             </strong>{" "}
             courses
           </span>
           <Separator orientation="vertical" className="h-4" />
           <span>
-            <strong className="text-foreground">
+            <strong className="text-foreground tabular-nums">
               {stats.professors.toLocaleString()}
             </strong>{" "}
             professors

@@ -118,21 +118,21 @@ function DepartmentsContent() {
               {data.map((d) => (
                 <TableRow key={d.department_id}>
                   <TableCell>
-                    <Link href={`/departments/${d.department_id}`} className="text-primary hover:underline font-medium">
+                    <Link href={`/departments/${d.department_id}`} className="font-medium hover:hover:text-primary hover:underline">
                       {d.name}
                     </Link>
                   </TableCell>
                   <TableCell className="font-mono text-sm">{d.code}</TableCell>
                   <TableCell>
                     {d.school ? (
-                      <Link href={`/schools/${d.school.school_id}`} target="_blank" className="text-primary hover:underline">
+                      <Link href={`/schools/${d.school.school_id}`} target="_blank" className="hover:text-primary hover:underline">
                         {d.school.name}
                       </Link>
                     ) : "—"}
                   </TableCell>
                   <TableCell>
                     {d.college ? (
-                      <Link href={`/colleges/${d.college.college_id}`} target="_blank" className="text-primary hover:underline">
+                      <Link href={`/colleges/${d.college.college_id}`} target="_blank" className="hover:text-primary hover:underline">
                         {d.college.name}
                       </Link>
                     ) : "—"}

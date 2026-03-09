@@ -21,7 +21,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { MatchScoreBadge } from "@/components/match-score-badge";
+import { MatchConfidenceBadge } from "@/components/match-confidence-badge";
+import { Breadcrumbs } from "@/components/breadcrumbs";
 
 type CvSection = {
   heading: string;
@@ -86,6 +87,22 @@ function normalizeCvData(
   }));
 }
 
+function splitResearchInterests(interests: string[]): string[] {
+  return interests
+    .flatMap((r) => r.split(/[;]/))
+    .map((r) => r.trim())
+    .filter(Boolean);
+}
+
+function splitPublications(pubs: string[]): string[] {
+  return pubs.flatMap((pub) => {
+    if (pub.length < 300) return [pub];
+    // Split on ". YYYY " or ". YYYY." or " YYYY." — handles both year formats
+    const parts = pub.split(/(?:\.\s+(?=(?:19|20)\d{2}[\s.])|\s+(?=(?:19|20)\d{2}\.))/);
+    return parts.length > 1 ? parts.map((p) => p.trim()).filter(Boolean) : [pub];
+  });
+}
+
 function CollapsibleList({
   items,
   limit = 5,
@@ -105,7 +122,7 @@ function CollapsibleList({
       {items.length > limit && (
         <button
           onClick={() => setExpanded(!expanded)}
-          className="text-sm text-primary hover:underline mt-2"
+          className="text-sm hover:text-primary hover:underline mt-2"
         >
           {expanded ? "Show less" : `Show all ${items.length} items`}
         </button>
@@ -156,24 +173,28 @@ function CvDataSections({
 }
 
 function PublicationsSection({ publications }: { publications: string[] }) {
+  const items = splitPublications(publications);
   return (
     <Card>
       <CardHeader>
         <CardTitle className="text-lg">
           Publications{" "}
           <span className="text-sm font-normal text-muted-foreground">
-            ({publications.length})
+            ({items.length})
           </span>
         </CardTitle>
       </CardHeader>
       <CardContent>
         <CollapsibleList
-          items={publications}
+          items={items}
           renderItem={(pub, i) => (
             <li
               key={i}
-              className="text-sm text-muted-foreground leading-relaxed"
+              className="text-sm text-muted-foreground leading-relaxed py-2 border-b last:border-0"
             >
+              <span className="text-xs font-medium text-muted-foreground/60 mr-2 select-none">
+                {i + 1}.
+              </span>
               {pub}
             </li>
           )}
@@ -213,7 +234,7 @@ export default function Page() {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-3xl p-6 space-y-4">
+      <div className="mx-auto max-w-5xl p-6 space-y-4">
         <Skeleton className="h-8 w-1/2" />
         <Skeleton className="h-4 w-1/3" />
         <Skeleton className="h-32 w-full" />
@@ -223,7 +244,7 @@ export default function Page() {
 
   if (error || !professor) {
     return (
-      <div className="mx-auto max-w-3xl p-6">
+      <div className="mx-auto max-w-5xl p-6">
         <p className="text-sm text-destructive">{error}</p>
       </div>
     );
@@ -235,15 +256,11 @@ export default function Page() {
     professor.office_location;
 
   return (
-    <div className="mx-auto max-w-3xl p-6 space-y-6 min-h-[calc(100vh-50px)]">
-      {/* Breadcrumb */}
-      <nav className="text-sm text-muted-foreground">
-        <Link href="/professors" className="hover:underline">
-          Professors
-        </Link>
-        <span className="mx-2">/</span>
-        <span className="text-foreground">{professor.name}</span>
-      </nav>
+    <div className="mx-auto max-w-5xl p-6 space-y-6 min-h-[calc(100vh-50px)]">
+      <Breadcrumbs items={[
+        { label: "Professors", href: "/professors" },
+        { label: professor.name },
+      ]} />
 
       <Card className="overflow-hidden">
         <CardHeader>
@@ -301,7 +318,7 @@ export default function Page() {
                   <div key={e}>
                     <a
                       href={`mailto:${e}`}
-                      className="text-primary hover:underline"
+                      className="hover:text-primary hover:underline"
                     >
                       {e}
                     </a>
@@ -344,9 +361,9 @@ export default function Page() {
                     Research Interests
                   </p>
                   <div className="flex flex-wrap gap-2">
-                    {professor.research_interests.map((r, i) => (
+                    {splitResearchInterests(professor.research_interests).map((r, i) => (
                       <Badge key={i} variant="secondary">
-                        <span className="text-wrap">{r}</span>
+                        {r}
                       </Badge>
                     ))}
                   </div>
@@ -355,52 +372,17 @@ export default function Page() {
             )}
 
           {/* External Links */}
-          {(professor.profile_url ||
-            professor.resume_url ||
-            professor.linkedin_url ||
-            (professor.personal_website && professor.personal_website.length > 0)) && (
+          {professor.profile_url && (
             <>
               <Separator />
               <div className="flex flex-wrap gap-4 text-sm">
-                {professor.profile_url && (
-                  <a
-                    href={professor.profile_url}
-                    target="_blank"
-                    className="text-primary hover:underline"
-                  >
-                    View Profile
-                  </a>
-                )}
-                {professor.resume_url && (
-                  <a
-                    href={professor.resume_url}
-                    target="_blank"
-                    className="text-primary hover:underline"
-                  >
-                    Resume
-                  </a>
-                )}
-                {professor.linkedin_url && (
-                  <a
-                    href={professor.linkedin_url}
-                    target="_blank"
-                    className="text-primary hover:underline"
-                  >
-                    LinkedIn
-                  </a>
-                )}
-                {professor.personal_website?.map((url, i) => (
-                  <a
-                    key={i}
-                    href={url}
-                    target="_blank"
-                    className="text-primary hover:underline"
-                  >
-                    {professor.personal_website!.length > 1
-                      ? `Website ${i + 1}`
-                      : "Personal Website"}
-                  </a>
-                ))}
+                <a
+                  href={professor.profile_url}
+                  target="_blank"
+                  className="hover:text-primary hover:underline"
+                >
+                  View Profile
+                </a>
               </div>
             </>
           )}
@@ -437,10 +419,7 @@ export default function Page() {
                   <TableHead>Code</TableHead>
                   <TableHead>Course</TableHead>
                   <TableHead>Department</TableHead>
-                  <TableHead>Score</TableHead>
-                  <TableHead>Reliability</TableHead>
-                  <TableHead>Accuracy</TableHead>
-                  <TableHead>Verified</TableHead>
+                  <TableHead>Confidence</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -452,7 +431,7 @@ export default function Page() {
                     <TableCell>
                       <Link
                         href={`/courses/${m.course_id}`}
-                        className="text-primary hover:underline font-medium"
+                        className="font-medium hover:hover:text-primary hover:underline"
                       >
                         {m.course_title}
                       </Link>
@@ -461,32 +440,7 @@ export default function Page() {
                       {m.department || "—"}
                     </TableCell>
                     <TableCell>
-                      <MatchScoreBadge score={m.composite_score} />
-                    </TableCell>
-                    <TableCell>
-                      <Badge
-                        className={
-                          {
-                            A: "bg-green-600 text-white",
-                            B: "bg-blue-500 text-white",
-                            C: "bg-yellow-500 text-black",
-                            D: "bg-orange-500 text-white",
-                            F: "bg-red-500 text-white",
-                          }[m.source_reliability] ?? "bg-muted"
-                        }
-                      >
-                        {m.source_reliability}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="outline">{m.information_accuracy}</Badge>
-                    </TableCell>
-                    <TableCell>
-                      {m.is_verified ? (
-                        <Badge className="bg-green-600 text-white">Yes</Badge>
-                      ) : (
-                        "No"
-                      )}
+                      <MatchConfidenceBadge score={m.composite_score} isVerified={m.is_verified} />
                     </TableCell>
                   </TableRow>
                 ))}

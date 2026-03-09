@@ -115,14 +115,14 @@ function SchoolsContent() {
               {data.map((s) => (
                 <TableRow key={s.school_id}>
                   <TableCell>
-                    <Link href={`/schools/${s.school_id}`} className="text-primary hover:underline font-medium">
+                    <Link href={`/schools/${s.school_id}`} className="font-medium hover:hover:text-primary hover:underline">
                       {s.name}
                     </Link>
                   </TableCell>
                   <TableCell className="font-mono text-sm">{s.code}</TableCell>
                   <TableCell>
                     {s.college ? (
-                      <Link href={`/colleges/${s.college.college_id}`} target="_blank" className="text-primary hover:underline">
+                      <Link href={`/colleges/${s.college.college_id}`} target="_blank" className="hover:text-primary hover:underline">
                         {s.college.name}
                       </Link>
                     ) : "—"}

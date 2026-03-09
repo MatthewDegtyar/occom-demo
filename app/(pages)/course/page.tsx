@@ -45,13 +45,13 @@ function CourseContent() {
 
   if (!file) return <div className="p-6">No file specified.</div>;
   if (loading)
-    return <div className="p-6 text-gray-600">Loading course...</div>;
-  if (error) return <div className="p-6 text-red-500">{error}</div>;
+    return <div className="p-6 text-muted-foreground">Loading course...</div>;
+  if (error) return <div className="p-6 text-destructive">{error}</div>;
   if (!course) return <div className="p-6">No course data found.</div>;
 
   const renderValue = (value: any): ReactNode => {
     if (value === null || value === undefined) {
-      return <em className="text-gray-400">—</em>;
+      return <em className="text-muted-foreground">—</em>;
     }
 
     if (
@@ -63,11 +63,11 @@ function CourseContent() {
     }
 
     if (Array.isArray(value)) {
-      if (value.length === 0) return <em className="text-gray-400">Empty</em>;
+      if (value.length === 0) return <em className="text-muted-foreground">Empty</em>;
       return (
         <div className="space-y-1">
           {value.map((v, i) => (
-            <div key={i} className="pl-2 border-l border-gray-200">
+            <div key={i} className="pl-2 border-l border">
               {renderValue(v)}
             </div>
           ))}
@@ -77,11 +77,11 @@ function CourseContent() {
 
     if (typeof value === "object") {
       return (
-        <table className="min-w-full border border-gray-300 text-sm mb-3">
+        <table className="min-w-full border text-sm mb-3">
           <tbody>
             {Object.entries(value).map(([k, v]) => (
-              <tr key={k} className="border-t border-gray-200 align-top">
-                <td className="p-2 font-medium bg-gray-50 w-1/4">{k}</td>
+              <tr key={k} className="border-t align-top">
+                <td className="p-2 font-medium bg-muted/50 w-1/4">{k}</td>
                 <td className="p-2">{renderValue(v)}</td>
               </tr>
             ))}
@@ -105,7 +105,7 @@ function CourseContent() {
             href={course.pdf_link}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-blue-600 hover:underline text-lg font-medium"
+            className="hover:text-primary hover:underline text-lg font-medium"
           >
             View PDF
           </a>
@@ -113,11 +113,11 @@ function CourseContent() {
       )}
 
       <div className="overflow-x-auto">
-        <table className="min-w-full border border-gray-300 text-sm bg-white">
+        <table className="min-w-full border text-sm bg-card">
           <tbody>
             {Object.entries(course).map(([key, value]) => (
-              <tr key={key} className="border-t border-gray-200 align-top">
-                <td className="p-2 font-semibold bg-gray-50 w-1/4">{key}</td>
+              <tr key={key} className="border-t align-top">
+                <td className="p-2 font-semibold bg-muted/50 w-1/4">{key}</td>
                 <td className="p-2">{renderValue(value)}</td>
               </tr>
             ))}

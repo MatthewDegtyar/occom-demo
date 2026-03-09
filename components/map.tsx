@@ -42,11 +42,17 @@ export default function Map({ coords }: MapProps) {
   const center = getMidpoint(coords);
 
   return (
-    <div className="w-full h-[500px] bg-black">
+    <div className="w-full h-[500px] bg-black rounded-xl overflow-hidden">
       <MapContainer
         {...({
           center,
           zoom: 4,
+          minZoom: 3,
+          maxBounds: [
+            [24.0, -125.0],
+            [50.0, -66.0],
+          ],
+          maxBoundsViscosity: 1.0,
           scrollWheelZoom: true,
           style: { height: "100%", width: "100%" },
         } as any)}
@@ -65,9 +71,9 @@ export default function Map({ coords }: MapProps) {
               center: [point.lat, point.lng],
               radius: getRadius(point.number_students),
               pathOptions: {
-                color: "#1e40af",
+                color: "#0A4627",
                 weight: 1,
-                fillColor: "#3b82f6",
+                fillColor: "#3A8537",
                 fillOpacity: 0.4,
               },
             } as any)}

@@ -26,7 +26,8 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
-import { Loader2, Download, X, ChevronDown } from "lucide-react";
+import { Loader2, Download, X, ChevronDown, Users, GraduationCap, BookOpen, Building2 } from "lucide-react";
+import { MatchScoreBadge } from "@/components/match-score-badge";
 import { API_BASE_URL as API } from "@/lib/config";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -61,6 +62,7 @@ export default function ProfessorSearchResults({
     null
   );
   const [open, setOpen] = useState(false);
+  const [showMap, setShowMap] = useState(false);
 
   const [value, setValue] = useState(query?.replace(/%20/g, " ") || "");
   const [s, setS] = useState(_s);
@@ -207,11 +209,23 @@ export default function ProfessorSearchResults({
 
   const uniqueCollegeCount = colleges.length;
 
+  const uniqueDeptCount = useMemo(() => {
+    const s = new Set<number>();
+    results.forEach((r) => r.department && s.add(r.department.department_id));
+    return s.size;
+  }, [results]);
+
+  const uniqueSchoolCount = useMemo(() => {
+    const s = new Set<number>();
+    results.forEach((r) => r.school && s.add(r.school.school_id));
+    return s.size;
+  }, [results]);
+
   return (
-    <div className="min-h-screen w-full px-6 py-10">
+    <div className="min-h-screen w-full px-6 py-4">
       {/* Search Form — always visible at top */}
       <form
-        className="flex flex-row items-end gap-4 bg-white p-4 rounded-2xl shadow-sm mb-6 max-w-4xl"
+        className="flex flex-row items-end gap-4 bg-white p-3 rounded-2xl shadow-sm mb-3 max-w-4xl"
         onSubmit={handleSubmit}
       >
         <Input
@@ -221,21 +235,23 @@ export default function ProfessorSearchResults({
           placeholder="e.g., Machine Learning, Organic Chemistry, Critical Theory"
           className="min-w-[300px] flex-1"
         />
-        <div className="flex items-center gap-2">
+        <div className="flex flex-col gap-1">
           <span className="text-xs font-medium text-muted-foreground whitespace-nowrap">
             Sensitivity
           </span>
-          {PRESETS.map((p) => (
-            <Button
-              key={p.label}
-              type="button"
-              variant={s === p.value ? "default" : "outline"}
-              size="sm"
-              onClick={() => setS(p.value)}
-            >
-              {p.label}
-            </Button>
-          ))}
+          <div className="flex items-center gap-2">
+            {PRESETS.map((p) => (
+              <Button
+                key={p.label}
+                type="button"
+                variant={s === p.value ? "default" : "outline"}
+                size="sm"
+                onClick={() => setS(p.value)}
+              >
+                {p.label}
+              </Button>
+            ))}
+          </div>
         </div>
         <Button type="submit" className="min-w-[100px]">
           Search
@@ -254,23 +270,33 @@ export default function ProfessorSearchResults({
 
       {!loading && results.length > 0 && (
         <>
-          {/* Summary */}
-          <p className="text-sm text-muted-foreground mb-4">
-            Found <strong className="text-foreground">{results.length}</strong>{" "}
-            professors across{" "}
-            <strong className="text-foreground">{uniqueCollegeCount}</strong>{" "}
-            colleges
-          </p>
-
-          {/* Map */}
-          {mapCoords.length > 0 && (
-            <div className="mb-6 rounded-xl overflow-hidden border">
-              <LeafletMap coords={mapCoords} />
-            </div>
-          )}
+          {/* Summary Cards */}
+          <div className="grid grid-cols-4 gap-2 w-full max-w-4xl mb-2">
+            {[
+              { icon: Users, label: "Professors", value: results.length },
+              { icon: GraduationCap, label: "Colleges", value: uniqueCollegeCount },
+              { icon: Building2, label: "Schools", value: uniqueSchoolCount },
+              { icon: BookOpen, label: "Departments", value: uniqueDeptCount },
+            ].map((stat) => (
+              <div
+                key={stat.label}
+                className="flex items-center gap-2 rounded-lg border bg-card px-3 py-2"
+              >
+                <div className="rounded-md bg-primary/10 p-1.5">
+                  <stat.icon className="h-3.5 w-3.5 text-primary" />
+                </div>
+                <div>
+                  <p className="text-lg font-semibold tabular-nums leading-tight">
+                    {stat.value.toLocaleString()}
+                  </p>
+                  <p className="text-[11px] text-muted-foreground">{stat.label}</p>
+                </div>
+              </div>
+            ))}
+          </div>
 
           {/* Toolbar */}
-          <div className="flex items-center gap-2 flex-wrap mb-4">
+          <div className="flex items-center gap-2 flex-wrap mb-2">
             <Popover open={open} onOpenChange={setOpen}>
               <PopoverTrigger asChild>
                 <Button variant="outline" size="sm" className="gap-2">
@@ -319,6 +345,16 @@ export default function ProfessorSearchResults({
               </Button>
             )}
 
+            {mapCoords.length > 0 && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setShowMap((v) => !v)}
+              >
+                {showMap ? "Hide Map" : "Show Map"}
+              </Button>
+            )}
+
             <div className="flex-1" />
 
             <Button variant="outline" size="sm" onClick={selectAll}>
@@ -336,6 +372,13 @@ export default function ProfessorSearchResults({
               {selectedIds.size})
             </Button>
           </div>
+
+          {/* Map (collapsible) */}
+          {showMap && mapCoords.length > 0 && (
+            <div className="mb-2 rounded-xl overflow-hidden border">
+              <LeafletMap coords={mapCoords} />
+            </div>
+          )}
 
           {/* Table */}
           <div className="rounded-md border">
@@ -373,7 +416,7 @@ export default function ProfessorSearchResults({
                     <TableCell>
                       <Link
                         target="_blank"
-                        className="hover:underline font-medium text-primary"
+                        className="hover:underline font-medium hover:text-primary"
                         href={`/professors/${p.professor_id}`}
                       >
                         {p.name}
@@ -387,7 +430,7 @@ export default function ProfessorSearchResults({
                         <Link
                           href={`/departments/${p.department.department_id}`}
                           target="_blank"
-                          className="text-primary hover:underline"
+                          className="hover:text-primary hover:underline"
                         >
                           {p.department.name}
                         </Link>
@@ -398,7 +441,7 @@ export default function ProfessorSearchResults({
                         <Link
                           href={`/schools/${p.school.school_id}`}
                           target="_blank"
-                          className="text-primary hover:underline"
+                          className="hover:text-primary hover:underline"
                         >
                           {p.school.name}
                         </Link>
@@ -418,7 +461,7 @@ export default function ProfessorSearchResults({
                       )}
                     </TableCell>
                     <TableCell>{p.primary_email ?? "-"}</TableCell>
-                    <TableCell>{(p.score * 100).toFixed(1)}%</TableCell>
+                    <TableCell><MatchScoreBadge score={p.score} /></TableCell>
                   </TableRow>
                 ))}
               </TableBody>
