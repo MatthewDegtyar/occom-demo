@@ -45,6 +45,10 @@ type Professor = {
   research_interests?: string[];
   publications?: string[];
   cv_data?: CvSection[] | Record<string, string[]>;
+  h_index?: number;
+  works_count?: number;
+  cited_by_count?: number;
+  openalex_id?: string;
   department?: {
     department_id: number;
     name: string;
@@ -388,6 +392,49 @@ export default function Page() {
           )}
         </CardContent>
       </Card>
+
+      {/* Research Metrics */}
+      {(professor.h_index != null || professor.works_count != null || professor.cited_by_count != null) && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg">Research Metrics</CardTitle>
+            {professor.openalex_id && (
+              <CardDescription>
+                Source:{" "}
+                <a
+                  href={`https://openalex.org/authors/${professor.openalex_id}`}
+                  target="_blank"
+                  className="hover:text-primary hover:underline"
+                >
+                  OpenAlex
+                </a>
+              </CardDescription>
+            )}
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-3 gap-4 text-center">
+              {professor.h_index != null && (
+                <div className="rounded-lg border p-4">
+                  <p className="text-2xl font-bold">{professor.h_index}</p>
+                  <p className="text-xs text-muted-foreground mt-1">h-index</p>
+                </div>
+              )}
+              {professor.works_count != null && (
+                <div className="rounded-lg border p-4">
+                  <p className="text-2xl font-bold">{professor.works_count.toLocaleString()}</p>
+                  <p className="text-xs text-muted-foreground mt-1">Publications</p>
+                </div>
+              )}
+              {professor.cited_by_count != null && (
+                <div className="rounded-lg border p-4">
+                  <p className="text-2xl font-bold">{professor.cited_by_count.toLocaleString()}</p>
+                  <p className="text-xs text-muted-foreground mt-1">Citations</p>
+                </div>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* CV Data sections */}
       {professor.cv_data && <CvDataSections data={professor.cv_data} />}
