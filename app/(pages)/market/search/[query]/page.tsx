@@ -86,12 +86,13 @@ export default function Page({
   const initialSensitivity = parseFloat(searchParams.get("s") || "500");
   const initialPm = parseFloat(searchParams.get("pm") || "-1");
 
-  const [value, setValue] = useState(initialQuery.replace(/%20/g, " "));
+  const decodedQuery = decodeURIComponent(initialQuery);
+  const [value, setValue] = useState(decodedQuery);
 
   const [s, setS] = useState(initialSensitivity);
   const [pm, setPm] = useState(initialPm);
 
-  const [query, setQuery] = useState(initialQuery);
+  const [query, setQuery] = useState(decodedQuery);
   const [searchSensitivity, setSearchSensitivity] =
     useState(initialSensitivity);
   const [searchPm, setSearchPm] = useState(initialPm);
@@ -120,7 +121,18 @@ export default function Page({
 
   const [sortByUsage, setSortByUsage] = useState<"asc" | "desc">("desc");
 
-  const allTextbooks: Textbook[] = results.flatMap((r) => r.textbooks || []);
+  const isDisplayableTextbook = (tb: Textbook): boolean => {
+    const title = (tb.title || "").trim();
+    if (!title || title.length <= 3) return false;
+    if (/^(Unknown|ISBN|eText)$/i.test(title)) return false;
+    if (/^\d+\.\d+/.test(title)) return false;
+    if (/^[-•▪◦►▸‣⁃·–—]/.test(title)) return false;
+    if (/^[\(\)\[\].,;:!?\s]+$/.test(title)) return false;
+    if (!tb.publisher && !tb.contributors?.length && !tb.publication_year) return false;
+    return true;
+  };
+
+  const allTextbooks: Textbook[] = results.flatMap((r) => r.textbooks || []).filter(isDisplayableTextbook);
 
   const dedupedTextbooks: (Textbook & { count: number })[] = Object.values(
     allTextbooks.reduce((acc, tb) => {
@@ -756,7 +768,7 @@ export default function Page({
                         const descExpanded = expandedDescs.has(r.course_id);
                         const tbExpanded = expandedTbs.has(r.course_id);
                         const descLong = r.description && r.description.length > 120;
-                        const hasTbs = r.textbooks && r.textbooks.length > 0;
+                        const hasTbs = r.textbooks && r.textbooks.filter(isDisplayableTextbook).length > 0;
                         const sections = r.sections || [];
                         const hasSections = sections.length > 0;
                         const profMap: Record<number, any> = {};
@@ -920,7 +932,7 @@ export default function Page({
                           >
                             {hasTbs ? (
                               <div className="text-sm space-y-1">
-                                {(tbExpanded ? r.textbooks : r.textbooks.slice(0, 1)).map((tb: any) => (
+                                {(tbExpanded ? r.textbooks.filter(isDisplayableTextbook) : r.textbooks.filter(isDisplayableTextbook).slice(0, 1)).map((tb: any) => (
                                   <div key={tb.isbn_13 || tb.asin || tb.title}>
                                     <Link
                                       href={`/textbook/${tb.isbn_13}`}
@@ -937,7 +949,7 @@ export default function Page({
                                     )}
                                   </div>
                                 ))}
-                                {r.textbooks.length > 1 && (
+                                {r.textbooks.filter(isDisplayableTextbook).length > 1 && (
                                   <button
                                     type="button"
                                     className="text-xs hover:text-primary hover:underline"
@@ -954,7 +966,7 @@ export default function Page({
                                   >
                                     {tbExpanded
                                       ? "Show less"
-                                      : `+${r.textbooks.length - 1} more`}
+                                      : `+${r.textbooks.filter(isDisplayableTextbook).length - 1} more`}
                                   </button>
                                 )}
                               </div>
