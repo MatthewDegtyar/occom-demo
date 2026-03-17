@@ -204,7 +204,7 @@ export default function CollegePage({
 
   if (loading) {
     return (
-      <div className="max-w-3xl mx-auto p-8 space-y-4">
+      <div className="max-w-5xl mx-auto p-8 space-y-4">
         <Skeleton className="h-8 w-1/2" />
         <Skeleton className="h-4 w-1/3" />
         <Skeleton className="h-32 w-full" />
@@ -228,7 +228,7 @@ export default function CollegePage({
   ];
 
   return (
-    <div className="max-w-3xl mx-auto p-8 space-y-8">
+    <div className="max-w-5xl mx-auto p-8 space-y-8">
       <Breadcrumbs items={[
         { label: "Colleges", href: "/colleges" },
         { label: college.name },
