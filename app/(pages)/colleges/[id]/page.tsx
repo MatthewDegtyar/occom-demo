@@ -65,6 +65,12 @@ export type CollegeDetail = {
   professors_count: number;
   courses_count: number;
   adoption_distribution?: Record<string, number>;
+  data_completeness?: {
+    descriptions: { count: number; total: number; pct: number };
+    enrollment: { count: number; total: number; pct: number };
+    textbooks: { count: number; total: number; pct: number };
+    syllabi: { count: number; total: number; pct: number };
+  };
 };
 
 type AdoptionItem = {
@@ -307,6 +313,29 @@ export default function CollegePage({
           </div>
         </CardContent>
       </Card>
+
+      {/* Data Completeness */}
+      {college.data_completeness && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Data Completeness</CardTitle>
+            <CardDescription>Coverage of key data fields across this college</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {Object.entries(college.data_completeness).filter(([key]) => key !== "rmp_ratings").map(([key, data]) => (
+              <div key={key}>
+                <div className="flex justify-between text-sm mb-1">
+                  <span className="capitalize">{key.replace(/_/g, " ")}</span>
+                  <span className="text-muted-foreground">{data.count}/{data.total} ({data.pct}%)</span>
+                </div>
+                <div className="h-2 rounded-full bg-muted overflow-hidden">
+                  <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${Math.min(data.pct, 100)}%` }} />
+                </div>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      )}
 
       {/* Adoption Overview */}
       {college.adoption_distribution && Object.keys(college.adoption_distribution).length > 0 && (
