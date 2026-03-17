@@ -64,6 +64,23 @@ export type CollegeDetail = {
   departments_count: number;
   professors_count: number;
   courses_count: number;
+  adoption_distribution?: Record<string, number>;
+};
+
+type AdoptionItem = {
+  adoption_strength: number;
+  adoption_label: string;
+  section_count: number;
+  total_sections: number;
+  professor_count: number;
+  semester_count: number;
+  first_semester: string | null;
+  first_year: number | null;
+  last_semester: string | null;
+  last_year: number | null;
+  has_courseware: boolean;
+  course: { course_id: number; course_code: string; course_title: string } | null;
+  textbook: { isbn_13: string; title: string; publisher: string | null } | null;
 };
 
 type CourseRow = {
@@ -106,6 +123,10 @@ export default function CollegePage({
   const [professors, setProfessors] = useState<ProfessorRow[]>([]);
   const [profsHasMore, setProfsHasMore] = useState(false);
   const [profsLoading, setProfsLoading] = useState(false);
+  const [expandedLabel, setExpandedLabel] = useState<string | null>(null);
+  const [adoptionItems, setAdoptionItems] = useState<AdoptionItem[]>([]);
+  const [adoptionTotal, setAdoptionTotal] = useState(0);
+  const [adoptionLoading, setAdoptionLoading] = useState(false);
 
   useEffect(() => {
     async function load() {
@@ -148,6 +169,31 @@ export default function CollegePage({
     } finally {
       setProfsLoading(false);
     }
+  }
+
+  async function loadAdoptions(label: string, offset = 0) {
+    setAdoptionLoading(true);
+    try {
+      const res = await fetch(`${API}/colleges/${id}/adoptions?label=${label}&limit=20&offset=${offset}`);
+      if (res.ok) {
+        const data = await res.json();
+        setAdoptionItems((prev) => (offset === 0 ? data.items : [...prev, ...data.items]));
+        setAdoptionTotal(data.total);
+      }
+    } finally {
+      setAdoptionLoading(false);
+    }
+  }
+
+  function handleAdoptionClick(label: string) {
+    if (expandedLabel === label) {
+      setExpandedLabel(null);
+      return;
+    }
+    setExpandedLabel(label);
+    setAdoptionItems([]);
+    setAdoptionTotal(0);
+    loadAdoptions(label, 0);
   }
 
   function handleTabChange(tab: Tab) {
@@ -261,6 +307,124 @@ export default function CollegePage({
           </div>
         </CardContent>
       </Card>
+
+      {/* Adoption Overview */}
+      {college.adoption_distribution && Object.keys(college.adoption_distribution).length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Adoption Overview</CardTitle>
+            <CardDescription>Textbook adoption strength across courses</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-center">
+              {(["strong", "moderate", "weak", "minimal"] as const).map((label) => {
+                const count = college.adoption_distribution?.[label] ?? 0;
+                if (count === 0) return null;
+                const colors: Record<string, string> = {
+                  strong: "border-green-500/50 bg-green-500/10 hover:border-green-500 hover:bg-green-500/20",
+                  moderate: "border-blue-500/50 bg-blue-500/10 hover:border-blue-500 hover:bg-blue-500/20",
+                  weak: "border-yellow-500/50 bg-yellow-500/10 hover:border-yellow-500 hover:bg-yellow-500/20",
+                  minimal: "border-zinc-500/50 bg-zinc-500/10 hover:border-zinc-500 hover:bg-zinc-500/20",
+                };
+                const activeRing = expandedLabel === label ? "ring-2 ring-primary" : "";
+                return (
+                  <button
+                    key={label}
+                    type="button"
+                    className={`p-3 rounded-lg border transition cursor-pointer ${colors[label]} ${activeRing}`}
+                    onClick={() => handleAdoptionClick(label)}
+                  >
+                    <p className="text-2xl font-bold">{count.toLocaleString()}</p>
+                    <p className="text-xs text-muted-foreground mt-1 capitalize">{label}</p>
+                  </button>
+                );
+              })}
+            </div>
+
+            {expandedLabel && (
+              <div className="pt-2">
+                {adoptionLoading && adoptionItems.length === 0 ? (
+                  <div className="space-y-2">
+                    <Skeleton className="h-8 w-full" />
+                    <Skeleton className="h-8 w-full" />
+                    <Skeleton className="h-8 w-full" />
+                  </div>
+                ) : adoptionItems.length > 0 ? (
+                  <>
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Textbook</TableHead>
+                          <TableHead>Publisher</TableHead>
+                          <TableHead>Course</TableHead>
+                          <TableHead className="text-center">Sections</TableHead>
+                          <TableHead className="text-center">Professors</TableHead>
+                          <TableHead>Semesters</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {adoptionItems.map((item, i) => (
+                          <TableRow key={i}>
+                            <TableCell className="font-medium max-w-[200px] truncate" title={item.textbook?.title ?? "—"}>
+                              {item.textbook?.isbn_13 ? (
+                                <Link href={`/textbooks/${item.textbook.isbn_13}`} className="hover:text-primary hover:underline">
+                                  {item.textbook.title}
+                                </Link>
+                              ) : (
+                                item.textbook?.title ?? "—"
+                              )}
+                            </TableCell>
+                            <TableCell className="text-sm text-muted-foreground max-w-[140px] truncate" title={item.textbook?.publisher ?? ""}>
+                              {item.textbook?.publisher ?? "—"}
+                            </TableCell>
+                            <TableCell className="text-sm">
+                              {item.course ? (
+                                <Link href={`/courses/${item.course.course_id}`} className="hover:text-primary hover:underline">
+                                  <span className="font-mono">{item.course.course_code}</span>{" "}
+                                  <span className="text-muted-foreground">{item.course.course_title}</span>
+                                </Link>
+                              ) : "—"}
+                            </TableCell>
+                            <TableCell className="text-center text-sm">
+                              {item.section_count}/{item.total_sections}
+                            </TableCell>
+                            <TableCell className="text-center text-sm">
+                              {item.professor_count}
+                            </TableCell>
+                            <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
+                              {item.first_semester && item.first_year
+                                ? `${item.first_semester} ${item.first_year}`
+                                : "—"}
+                              {item.last_semester && item.last_year &&
+                                (item.first_semester !== item.last_semester || item.first_year !== item.last_year)
+                                ? ` – ${item.last_semester} ${item.last_year}`
+                                : ""}
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                    {adoptionItems.length < adoptionTotal && (
+                      <div className="flex justify-center pt-4">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={adoptionLoading}
+                          onClick={() => loadAdoptions(expandedLabel, adoptionItems.length)}
+                        >
+                          {adoptionLoading ? "Loading..." : `Load More (${adoptionItems.length} of ${adoptionTotal})`}
+                        </Button>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <p className="text-sm text-muted-foreground">No adoption data found.</p>
+                )}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       {/* Tabbed content */}
       <Card>
