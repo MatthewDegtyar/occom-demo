@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 
@@ -297,9 +297,8 @@ export default function Page() {
                   const hasDetail = s.description || s.learning_objectives || s.readings || s.file_url;
                   const isExpanded = expandedSection === s.section_id;
                   return (
-                    <>
+                    <Fragment key={s.section_id}>
                       <TableRow
-                        key={s.section_id}
                         className={hasDetail ? "cursor-pointer hover:bg-muted/50" : ""}
                         onClick={() => hasDetail && setExpandedSection(isExpanded ? null : s.section_id)}
                       >
@@ -359,16 +358,10 @@ export default function Page() {
                                   )}
                                 </div>
                                 {s.file_url && (
-                                  <a
-                                    href={`https://deggie-dev-1.s3.amazonaws.com/${s.file_url}`}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    onClick={(e) => e.stopPropagation()}
-                                    className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-md bg-primary text-primary-foreground hover:opacity-90 transition-opacity"
-                                  >
+                                  <span className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-md border bg-muted/50 text-muted-foreground">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-                                    View Syllabus PDF
-                                  </a>
+                                    Syllabus PDF — not archived
+                                  </span>
                                 )}
                               </div>
 
@@ -396,7 +389,7 @@ export default function Page() {
                           </TableCell>
                         </TableRow>
                       )}
-                    </>
+                    </Fragment>
                   );
                 })}
               </TableBody>

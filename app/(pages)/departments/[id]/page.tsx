@@ -160,9 +160,12 @@ export default function Page() {
           {dept.contact_email && <p>Email: {dept.contact_email}</p>}
           {dept.contact_phone && <p>Phone: {dept.contact_phone}</p>}
           {dept.website && (
-            <a href={dept.website} target="_blank" className="hover:text-primary hover:underline">
-              Website
-            </a>
+            <p>
+              Website:{" "}
+              <span className="font-mono text-muted-foreground">
+                {dept.website.replace(/^https?:\/\//, "")}
+              </span>
+            </p>
           )}
         </CardContent>
       </Card>

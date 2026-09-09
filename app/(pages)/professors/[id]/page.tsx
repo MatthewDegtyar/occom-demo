@@ -319,14 +319,7 @@ export default function Page() {
                   Contact
                 </p>
                 {professor.emails?.map((e) => (
-                  <div key={e}>
-                    <a
-                      href={`mailto:${e}`}
-                      className="hover:text-primary hover:underline"
-                    >
-                      {e}
-                    </a>
-                  </div>
+                  <div key={e}>{e}</div>
                 ))}
 
                 {professor.phone_numbers
@@ -375,21 +368,6 @@ export default function Page() {
               </>
             )}
 
-          {/* External Links */}
-          {professor.profile_url && (
-            <>
-              <Separator />
-              <div className="flex flex-wrap gap-4 text-sm">
-                <a
-                  href={professor.profile_url}
-                  target="_blank"
-                  className="hover:text-primary hover:underline"
-                >
-                  View Profile
-                </a>
-              </div>
-            </>
-          )}
         </CardContent>
       </Card>
 
@@ -400,14 +378,7 @@ export default function Page() {
             <CardTitle className="text-lg">Research Metrics</CardTitle>
             {professor.openalex_id && (
               <CardDescription>
-                Source:{" "}
-                <a
-                  href={`https://openalex.org/authors/${professor.openalex_id}`}
-                  target="_blank"
-                  className="hover:text-primary hover:underline"
-                >
-                  OpenAlex
-                </a>
+                Source: OpenAlex
               </CardDescription>
             )}
           </CardHeader>

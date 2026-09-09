@@ -11,9 +11,10 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
+import { Lock } from "lucide-react";
 import { API_BASE_URL as API } from "@/lib/config";
+import { DEMO_QUERY, DEMO_QUERY_LABEL } from "@/lib/demo";
 
 const PRESETS = [
   { label: "Broad", value: 0.2 },
@@ -24,10 +25,7 @@ const PRESETS = [
 export default function Page() {
   const router = useRouter();
 
-  const [marketQuery, setMarketQuery] = useState("");
   const [marketS, setMarketS] = useState(0.35);
-
-  const [profQuery, setProfQuery] = useState("");
   const [profS, setProfS] = useState(0.35);
 
   const [stats, setStats] = useState<{
@@ -64,15 +62,13 @@ export default function Page() {
 
   function handleMarketSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!marketQuery.trim()) return;
-    router.push(`/market/search/${encodeURIComponent(marketQuery)}?s=${marketS}`);
+    router.push(`/market/search/${encodeURIComponent(DEMO_QUERY)}?s=${marketS}`);
   }
 
   function handleProfSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!profQuery.trim()) return;
     router.push(
-      `/professors/search/${encodeURIComponent(profQuery)}?s=${profS}`
+      `/professors/search/${encodeURIComponent(DEMO_QUERY)}?s=${profS}`
     );
   }
 
@@ -96,13 +92,21 @@ export default function Page() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <Input
-                type="text"
-                value={marketQuery}
-                onChange={(e) => setMarketQuery(e.target.value)}
-                placeholder="e.g., Introduction to Psychology, Risk Analysis, Human Behavior"
-                className="w-full"
-              />
+              <div className="flex flex-col gap-1.5">
+                <span className="text-xs font-medium text-muted-foreground">
+                  Search term
+                </span>
+                <div
+                  className="flex items-center gap-2 w-full rounded-md border bg-muted/50 px-3 py-2 text-sm"
+                  title="This archived demo runs a single fixed query."
+                >
+                  <Lock className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                  <span className="font-medium">{DEMO_QUERY_LABEL}</span>
+                </div>
+                <span className="text-xs text-muted-foreground">
+                  Fixed for this archived demo.
+                </span>
+              </div>
               <div className="flex flex-col gap-1.5">
                 <span className="text-xs font-medium text-muted-foreground">
                   Match sensitivity
@@ -142,13 +146,21 @@ export default function Page() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <Input
-                type="text"
-                value={profQuery}
-                onChange={(e) => setProfQuery(e.target.value)}
-                placeholder="e.g., Machine Learning, Organic Chemistry, Critical Theory"
-                className="w-full"
-              />
+              <div className="flex flex-col gap-1.5">
+                <span className="text-xs font-medium text-muted-foreground">
+                  Search term
+                </span>
+                <div
+                  className="flex items-center gap-2 w-full rounded-md border bg-muted/50 px-3 py-2 text-sm"
+                  title="This archived demo runs a single fixed query."
+                >
+                  <Lock className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                  <span className="font-medium">{DEMO_QUERY_LABEL}</span>
+                </div>
+                <span className="text-xs text-muted-foreground">
+                  Fixed for this archived demo.
+                </span>
+              </div>
               <div className="flex flex-col gap-1.5">
                 <span className="text-xs font-medium text-muted-foreground">
                   Match sensitivity

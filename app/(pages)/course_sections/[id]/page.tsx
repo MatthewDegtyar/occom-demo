@@ -11,8 +11,6 @@ import {
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { ExternalLink } from "lucide-react";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 
 export type CourseSection = {
@@ -160,11 +158,9 @@ export default function CourseSectionPage({
           {section.file_url && (
             <>
               <Separator />
-              <Button variant="outline" asChild>
-                <a href={`https://cdn.theoccom.com/${section.file_url}`} target="_blank">
-                  View Syllabus <ExternalLink className="ml-2 w-4 h-4" />
-                </a>
-              </Button>
+              <p className="text-sm text-muted-foreground">
+                Syllabus PDF — not archived in this demo.
+              </p>
             </>
           )}
         </CardContent>

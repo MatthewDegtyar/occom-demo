@@ -10,8 +10,9 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
+import { Lock } from "lucide-react";
+import { DEMO_QUERY, DEMO_QUERY_LABEL } from "@/lib/demo";
 
 const PRESETS = [
   { label: "Broad", value: 1000 },
@@ -28,7 +29,6 @@ const PM_PRESETS = [
 type SearchCardProps = {
   title: string;
   description: string;
-  placeholder?: string;
   buttonLabel?: string;
   showFacultyFilter?: boolean;
   onSubmit: (query: string, sensitivity: number, pm?: number) => void;
@@ -37,19 +37,16 @@ type SearchCardProps = {
 export function SearchCard({
   title,
   description,
-  placeholder = "e.g., Introduction to Psychology, Risk Analysis, Human Behavior",
   buttonLabel = "Search",
   showFacultyFilter = false,
   onSubmit,
 }: SearchCardProps) {
-  const [value, setValue] = useState("");
   const [s, setS] = useState(500);
   const [pm, setPm] = useState(-1);
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!value.trim()) return;
-    onSubmit(value, s, showFacultyFilter ? pm : undefined);
+    onSubmit(DEMO_QUERY, s, showFacultyFilter ? pm : undefined);
   }
 
   return (
@@ -60,13 +57,21 @@ export function SearchCard({
           <CardDescription>{description}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <Input
-            type="text"
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            placeholder={placeholder}
-            className="w-full"
-          />
+          <div className="flex flex-col gap-1.5">
+            <span className="text-xs font-medium text-muted-foreground">
+              Search term
+            </span>
+            <div
+              className="flex items-center gap-2 w-full rounded-md border bg-muted/50 px-3 py-2 text-sm"
+              title="This archived demo runs a single fixed query."
+            >
+              <Lock className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+              <span className="font-medium">{DEMO_QUERY_LABEL}</span>
+            </div>
+            <span className="text-xs text-muted-foreground">
+              Fixed for this archived demo.
+            </span>
+          </div>
           <div className="flex flex-col gap-1.5">
             <span className="text-xs font-medium text-muted-foreground">
               Match sensitivity

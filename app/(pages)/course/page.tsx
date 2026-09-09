@@ -101,14 +101,9 @@ function CourseContent() {
 
       {course.pdf_link && (
         <div className="mb-4">
-          <a
-            href={course.pdf_link}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hover:text-primary hover:underline text-lg font-medium"
-          >
-            View PDF
-          </a>
+          <span className="text-lg font-medium text-muted-foreground">
+            PDF — not archived in this demo
+          </span>
         </div>
       )}
 

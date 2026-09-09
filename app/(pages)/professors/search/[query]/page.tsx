@@ -3,7 +3,6 @@
 import { useSearchParams } from "next/navigation";
 import { use, useEffect, useState, useMemo } from "react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Table,
@@ -26,9 +25,10 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
-import { Loader2, Download, X, ChevronDown, Users, GraduationCap, BookOpen, Building2 } from "lucide-react";
+import { Loader2, Download, X, ChevronDown, Users, GraduationCap, BookOpen, Building2, Lock } from "lucide-react";
 import { MatchScoreBadge } from "@/components/match-score-badge";
 import { API_BASE_URL as API } from "@/lib/config";
+import { DEMO_QUERY, DEMO_QUERY_LABEL, DEMO_SENSITIVITY, isDemoQuery } from "@/lib/demo";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import dynamic from "next/dynamic";
@@ -52,7 +52,9 @@ export default function ProfessorSearchResults({
   const searchParams = useSearchParams();
   const _s = parseFloat(searchParams.get("s") || "500");
 
-  const { query } = use(params);
+  const { query: routeQuery } = use(params);
+  // The archived demo serves exactly one query, whatever the URL says.
+  const query = DEMO_QUERY;
 
   const [results, setResults] = useState<any[]>([]);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
@@ -64,7 +66,6 @@ export default function ProfessorSearchResults({
   const [open, setOpen] = useState(false);
   const [showMap, setShowMap] = useState(false);
 
-  const [value, setValue] = useState(query?.replace(/%20/g, " ") || "");
   const [s, setS] = useState(_s);
 
   const router = useRouter();
@@ -73,10 +74,20 @@ export default function ProfessorSearchResults({
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!value.trim()) return;
     setSearchS(s);
-    router.push(`/professors/search/${encodeURIComponent(value)}?s=${s}`);
+    router.replace(
+      `/professors/search/${encodeURIComponent(DEMO_QUERY)}?s=${s}`
+    );
   }
+
+  // Any other query in the URL is rewritten to the one the demo serves.
+  useEffect(() => {
+    if (!isDemoQuery(routeQuery)) {
+      router.replace(
+        `/professors/search/${encodeURIComponent(DEMO_QUERY)}?s=${DEMO_SENSITIVITY}`
+      );
+    }
+  }, [routeQuery, router]);
 
   useEffect(() => {
     async function fetchResults() {
@@ -228,13 +239,18 @@ export default function ProfessorSearchResults({
         className="flex flex-row items-end gap-4 bg-white p-3 rounded-2xl shadow-sm mb-3 max-w-4xl"
         onSubmit={handleSubmit}
       >
-        <Input
-          type="text"
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          placeholder="e.g., Machine Learning, Organic Chemistry, Critical Theory"
-          className="min-w-[300px] flex-1"
-        />
+        <div className="flex flex-col gap-1 min-w-[300px] flex-1">
+          <span className="text-xs font-medium text-muted-foreground">
+            Search term
+          </span>
+          <div
+            className="flex items-center gap-2 rounded-md border bg-muted/50 px-3 py-2 text-sm h-9"
+            title="This archived demo runs a single fixed query."
+          >
+            <Lock className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+            <span className="font-medium">{DEMO_QUERY_LABEL}</span>
+          </div>
+        </div>
         <div className="flex flex-col gap-1">
           <span className="text-xs font-medium text-muted-foreground whitespace-nowrap">
             Sensitivity

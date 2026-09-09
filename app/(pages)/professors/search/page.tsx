@@ -11,7 +11,6 @@ export default function Page() {
       <SearchCard
         title="Professor Search"
         description="Find professors by expertise or research area"
-        placeholder="e.g., Machine Learning, Organic Chemistry, Critical Theory"
         buttonLabel="Search Professors"
         onSubmit={(query, sensitivity) => {
           router.push(

@@ -238,9 +238,9 @@ function CollegesContent() {
                   <TableCell className="text-muted-foreground">{c.state || "—"}</TableCell>
                   <TableCell className="text-sm">
                     {c.website ? (
-                      <a href={c.website} target="_blank" rel="noopener noreferrer" className="hover:text-primary hover:underline">
-                        {c.website}
-                      </a>
+                      <span className="font-mono text-muted-foreground">
+                        {c.website.replace(/^https?:\/\//, "")}
+                      </span>
                     ) : "—"}
                   </TableCell>
                 </TableRow>

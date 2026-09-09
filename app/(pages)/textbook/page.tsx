@@ -96,18 +96,7 @@ function Content() {
               <tr className="border">
                 <td className="p-2 font-medium">Amazon Link</td>
                 <td className="p-2">
-                  {data.amazon_link ? (
-                    <a
-                      className="hover:text-primary hover:underline"
-                      href={data.amazon_link}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      View on Amazon
-                    </a>
-                  ) : (
-                    "N/A"
-                  )}
+                  {data.amazon_link ? "Not archived in this demo" : "N/A"}
                 </td>
               </tr>
 

@@ -49,7 +49,7 @@ export default function NavigationMenuBase() {
     <NavigationMenu
       viewport={false}
       style={{ zIndex: 9999 }}
-      className="fixed top-0 left-0 w-screen z-50 bg-primary p-2"
+      className="fixed top-8 left-0 w-screen z-50 bg-primary p-2"
     >
       <NavigationMenuList className="flex flex-row gap-1 justify-start w-screen ml-8 items-center">
         <NavigationMenuItem>

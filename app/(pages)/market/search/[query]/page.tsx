@@ -11,7 +11,6 @@ const Bar = dynamic(
   { ssr: false }
 );
 import { Spinner } from "@/components/ui/spinner";
-import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -37,10 +36,11 @@ import {
 } from "@/components/ui/command";
 import { spawnContextMenu } from "@/components/gen-context-menu";
 import { MatchScoreBadge } from "@/components/match-score-badge";
-import { Download, ChevronDown, X, GraduationCap, BookOpen, Layers, Library } from "lucide-react";
+import { Download, ChevronDown, X, GraduationCap, BookOpen, Layers, Library, Lock } from "lucide-react";
 import Link from "next/link";
 
 import { API_BASE_URL as API } from "@/lib/config";
+import { DEMO_QUERY, DEMO_QUERY_LABEL, DEMO_SENSITIVITY, isDemoQuery } from "@/lib/demo";
 
 const COLLEGE_COLORS = [
   "#4E79A7", "#F28E2B", "#E15759", "#76B7B2", "#59A14F", "#EDC948",
@@ -86,7 +86,7 @@ export default function Page({
   const initialSensitivity = parseFloat(searchParams.get("s") || "500");
   const initialPm = parseFloat(searchParams.get("pm") || "-1");
 
-  const decodedQuery = decodeURIComponent(initialQuery);
+  const decodedQuery = DEMO_QUERY;
   const [value, setValue] = useState(decodedQuery);
 
   const [s, setS] = useState(initialSensitivity);
@@ -246,15 +246,25 @@ export default function Page({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!value.trim()) return;
 
     setSimilarTo(null);
-    setQuery(value);
+    setQuery(DEMO_QUERY);
     setSearchSensitivity(s);
     setSearchPm(pm);
     const pmParam = pm >= 0 ? `&pm=${pm}` : "";
-    router.replace(`/market/search/${encodeURIComponent(value)}?s=${s}${pmParam}`);
+    router.replace(
+      `/market/search/${encodeURIComponent(DEMO_QUERY)}?s=${s}${pmParam}`
+    );
   };
+
+  // Any other query in the URL is rewritten to the one the demo serves.
+  useEffect(() => {
+    if (!isDemoQuery(initialQuery)) {
+      router.replace(
+        `/market/search/${encodeURIComponent(DEMO_QUERY)}?s=${DEMO_SENSITIVITY}`
+      );
+    }
+  }, [initialQuery, router]);
 
   useEffect(() => {
     search(query, searchSensitivity, searchPm);
@@ -410,13 +420,18 @@ export default function Page({
           onSubmit={handleSubmit}
           className="flex flex-row items-end gap-4 bg-white p-4 rounded-2xl shadow-sm mb-2 w-full max-w-[1400px]"
         >
-          <Input
-            type="text"
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            placeholder="e.g., Introduction to Psychology, Risk Analysis, Human Behavior"
-            className="min-w-[300px] flex-1"
-          />
+          <div className="flex flex-col gap-1 min-w-[300px] flex-1">
+            <span className="text-xs font-medium text-muted-foreground">
+              Search term
+            </span>
+            <div
+              className="flex items-center gap-2 rounded-md border bg-muted/50 px-3 py-2 text-sm h-9"
+              title="This archived demo runs a single fixed query."
+            >
+              <Lock className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+              <span className="font-medium">{DEMO_QUERY_LABEL}</span>
+            </div>
+          </div>
           <div className="flex flex-col gap-1">
             <span className="text-xs font-medium text-muted-foreground whitespace-nowrap">
               Sensitivity
@@ -635,14 +650,7 @@ export default function Page({
                   {visibleTextbooks.map((tb) => (
                     <TableRow key={tb.isbn_13 || tb.asin || tb.title}>
                       <TableCell className="whitespace-normal break-words">
-                        <a
-                          href={tb.url || `https://www.google.com/search?q=${encodeURIComponent(tb.isbn_13 || tb.title)}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="hover:text-primary hover:underline"
-                        >
-                          {tb.title}
-                        </a>
+                        {tb.title}
                       </TableCell>
                       <TableCell className="whitespace-normal break-words overflow-hidden">
                         {tb.edition ?? "—"}

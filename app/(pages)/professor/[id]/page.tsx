@@ -9,8 +9,6 @@ import {
   CardContent,
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { Button } from "@/components/ui/button";
-import { ExternalLink } from "lucide-react";
 
 type Professor = {
   name: string;
@@ -159,13 +157,9 @@ export default function ProfessorPage({
               <p>
                 <strong>Email:</strong>{" "}
                 {professor.metadata.emails.map((e, i) => (
-                  <a
-                    key={i}
-                    href={`mailto:${e}`}
-                    className="hover:text-primary hover:underline mr-2"
-                  >
+                  <span key={i} className="mr-2">
                     {e}
-                  </a>
+                  </span>
                 ))}
               </p>
             </>
@@ -228,37 +222,7 @@ export default function ProfessorPage({
             </p>
           )}
 
-          {professor.metadata?.cv_url && (
-            <>
-              <Separator />
-              <Button variant="outline" asChild>
-                <a
-                  href={professor.metadata.cv_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  View CV
-                  <ExternalLink className="ml-2 w-4 h-4" />
-                </a>
-              </Button>
-            </>
-          )}
 
-          {professor.profile_url && (
-            <>
-              <Separator />
-              <Button variant="outline" asChild>
-                <a
-                  href={professor.profile_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Faculty Profile
-                  <ExternalLink className="ml-2 w-4 h-4" />
-                </a>
-              </Button>
-            </>
-          )}
         </CardContent>
       </Card>
     </div>

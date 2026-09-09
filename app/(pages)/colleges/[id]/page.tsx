@@ -11,7 +11,6 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import {
@@ -273,15 +272,12 @@ export default function CollegePage({
           {college.website && (
             <>
               <Separator />
-              <Button variant="outline" asChild>
-                <a
-                  href={college.website}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Visit Website <ExternalLink className="ml-2 w-4 h-4" />
-                </a>
-              </Button>
+              <p className="text-sm">
+                <span className="text-muted-foreground">Website: </span>
+                <span className="font-mono">
+                  {college.website.replace(/^https?:\/\//, "")}
+                </span>
+              </p>
             </>
           )}
         </CardContent>
@@ -395,13 +391,7 @@ export default function CollegePage({
                         {adoptionItems.map((item, i) => (
                           <TableRow key={i}>
                             <TableCell className="font-medium max-w-[200px] truncate" title={item.textbook?.title ?? "—"}>
-                              {item.textbook?.isbn_13 ? (
-                                <Link href={`/textbooks/${item.textbook.isbn_13}`} className="hover:text-primary hover:underline">
-                                  {item.textbook.title}
-                                </Link>
-                              ) : (
-                                item.textbook?.title ?? "—"
-                              )}
+                              {item.textbook?.title ?? "—"}
                             </TableCell>
                             <TableCell className="text-sm text-muted-foreground max-w-[140px] truncate" title={item.textbook?.publisher ?? ""}>
                               {item.textbook?.publisher ?? "—"}

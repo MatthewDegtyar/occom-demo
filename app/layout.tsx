@@ -4,6 +4,7 @@ import { JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import * as React from "react";
 import NavigationMenuBase from "@/components/nav";
+import ArchivedBanner from "@/components/archived-banner";
 
 const generalSans = localFont({
   src: "../public/fonts/GeneralSans-Variable.woff2",
@@ -33,6 +34,7 @@ export default function RootLayout({
       <body
         className={`${generalSans.variable} ${jetbrainsMono.variable} antialiased`}
       >
+        <ArchivedBanner />
         <NavigationMenuBase />
 
         {children}

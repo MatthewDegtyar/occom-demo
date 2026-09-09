@@ -11,7 +11,6 @@ export default function Page() {
       <SearchCard
         title="Market Search"
         description="Discover textbook markets by searching course topics"
-        placeholder="e.g., Introduction to Psychology, Risk Analysis, Human Behavior"
         buttonLabel="Search Courses"
         showFacultyFilter
         onSubmit={(query, sensitivity, pm) => {

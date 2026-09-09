@@ -9,8 +9,6 @@ import {
   CardContent,
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { Button } from "@/components/ui/button";
-import { ExternalLink } from "lucide-react";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 
 type Textbook = {
@@ -181,16 +179,9 @@ export default function TextbookPage({
           {textbook.url && (
             <>
               <Separator />
-              <Button variant="outline" asChild>
-                <a
-                  href={textbook.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  View on Amazon
-                  <ExternalLink className="ml-2 w-4 h-4" />
-                </a>
-              </Button>
+              <p className="text-sm text-muted-foreground">
+                Retailer listing — not archived in this demo.
+              </p>
             </>
           )}
         </CardContent>
@@ -223,17 +214,7 @@ export default function TextbookPage({
                   {ed.contributors.join(", ")}
                 </p>
               )}
-              {ed.url && (
-                <Button variant="link" asChild className="px-0">
-                  <a
-                    href={ed.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    View Edition
-                  </a>
-                </Button>
-              )}
+
             </div>
           ))}
         </CardContent>
